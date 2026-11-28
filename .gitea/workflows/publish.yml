@@ -1,0 +1,58 @@
+name: Build and publish image
+
+on:
+  push:
+    branches:
+      - main
+    tags:
+      - "v*"
+
+env:
+  REGISTRY: ghcr.io
+  IMAGE_NAME: ghcr.io/yicheng2110/zwmtg
+
+jobs:
+  publish:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Check out source
+        uses: actions/checkout@v4
+
+      - name: Log in to GitHub Container Registry
+        uses: docker/login-action@v3
+        with:
+          registry: ${{ env.REGISTRY }}
+          username: ${{ secrets.GHCR_USERNAME }}
+          password: ${{ secrets.GHCR_TOKEN }}
+
+      - name: Set image tags
+        id: tags
+        shell: sh
+        run: |
+          set -eu
+
+          {
+            printf '%s:sha-%s\n' "${IMAGE_NAME}" "${GITEA_SHA}"
+            if [ "${GITEA_REF_NAME}" = "main" ]; then
+              printf '%s:latest\n' "${IMAGE_NAME}"
+            else
+              printf '%s:%s\n' "${IMAGE_NAME}" "${GITEA_REF_NAME}"
+            fi
+          } > /tmp/image-tags
+
+          {
+            printf 'tags<<EOF\n'
+            cat /tmp/image-tags
+            printf 'EOF\n'
+          } >> "${GITHUB_OUTPUT}"
+        env:
+          GITEA_SHA: ${{ gitea.sha }}
+          GITEA_REF_NAME: ${{ gitea.ref_name }}
+
+      - name: Build and push image
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: ${{ steps.tags.outputs.tags }}
