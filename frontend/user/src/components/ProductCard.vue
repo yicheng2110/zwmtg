@@ -52,11 +52,6 @@
       </span>
     </span>
 
-    <span class="flex min-w-0 items-center gap-1.5 text-[13px] max-md:hidden" :class="stock.text">
-      <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
-      <span class="truncate">{{ getStockStatusLabel(product) }}</span>
-    </span>
-
     <div class="flex shrink-0 flex-col items-end tabular-nums">
       <span v-if="price.discounted" class="theme-price-original text-[11px] leading-tight"
         :aria-label="t('products.originalPriceAria', { price: formatPrice(product.price_amount, siteCurrency) })">
@@ -67,6 +62,11 @@
         <span v-if="siteCurrency" class="text-[11px] font-semibold text-muted-foreground">{{ siteCurrency }}</span>
       </span>
     </div>
+
+    <span class="flex min-w-0 items-center gap-1.5 text-[13px] max-md:hidden" :class="stock.text">
+      <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
+      <span class="truncate">{{ getStockStatusLabel(product) }}</span>
+    </span>
 
     <button
       type="button"
@@ -181,8 +181,8 @@
 </template>
 
 <script lang="ts">
-/** 列表模式的列：商品 | 交付方式 | 库存 | 价格 | 购买。表头和每一行共用，才能对齐 */
-export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8.5rem_8rem_5.25rem]'
+/** 列表模式的列：商品 | 交付方式 | 价格 | 库存 | 购买。表头和每一行共用，才能对齐 */
+export const rowColsClass = 'md:grid md:grid-cols-[minmax(0,1fr)_6.5rem_8rem_8.5rem_5.25rem]'
 </script>
 
 <script setup lang="ts">

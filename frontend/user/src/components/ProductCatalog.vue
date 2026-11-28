@@ -71,8 +71,19 @@
       </aside>
 
       <div class="min-w-0 flex-1 pt-4 lg:pt-0">
-        <div class="mb-3 flex justify-end">
-          <ProductSortSelect :model-value="sort" @update:model-value="changeSort" />
+        <div class="mb-3 flex justify-end" :class="isList && 'md:hidden'">
+          <button
+            type="button"
+            class="inline-flex items-center gap-1 text-sm text-muted-foreground hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary"
+            :aria-label="priceSortLabel"
+            @click="togglePriceSort"
+          >
+            {{ t('products.price') }}
+            <span class="flex flex-col" aria-hidden="true">
+              <ChevronUp class="h-3 w-3" :class="sort === 'price_asc' && 'text-foreground'" />
+              <ChevronDown class="-mt-1 h-3 w-3" :class="sort === 'price_desc' && 'text-foreground'" />
+            </span>
+          </button>
         </div>
         <div v-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
           <template v-if="isList">
@@ -113,11 +124,17 @@
                   <ChevronRight class="h-3.5 w-3.5" aria-hidden="true" />
                 </button>
               </div>
-              <div class="hidden items-center gap-x-4 px-3 pb-2 text-xs text-muted-foreground" :class="rowColsClass" aria-hidden="true">
+              <div class="hidden items-center gap-x-4 px-3 pb-2 text-xs text-muted-foreground" :class="rowColsClass">
                 <span>{{ t('bottomNav.products') }}</span>
                 <span>{{ t('productDetail.fulfillmentLabel') }}</span>
+                <button type="button" class="inline-flex items-center justify-end gap-1 hover:text-foreground focus-visible:outline-2 focus-visible:outline-primary" :aria-label="priceSortLabel" @click="togglePriceSort">
+                  {{ t('products.price') }}
+                  <span class="flex flex-col" aria-hidden="true">
+                    <ChevronUp class="h-3 w-3" :class="sort === 'price_asc' && 'text-foreground'" />
+                    <ChevronDown class="-mt-1 h-3 w-3" :class="sort === 'price_desc' && 'text-foreground'" />
+                  </span>
+                </button>
                 <span>{{ t('quickBuy.stock') }}</span>
-                <span class="text-right">{{ t('products.price') }}</span>
                 <span></span>
               </div>
               <div class="flex flex-col gap-1.5">
@@ -200,14 +217,13 @@
 import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
 import { useI18n } from 'vue-i18n'
-import { ChevronDown, ChevronRight, LayoutGrid, Search, X } from 'lucide-vue-next'
+import { ChevronDown, ChevronRight, ChevronUp, LayoutGrid, Search, X } from 'lucide-vue-next'
 import { getImageUrl } from '../utils/image'
 import { useLocalized } from '../composables/useProduct'
 import { useProductList } from '../composables/useProductList'
 import { useProductListGroups } from '../composables/useProductListGroups'
 import ProductCard, { rowColsClass } from './ProductCard.vue'
 import ProductQuickBuy from './ProductQuickBuy.vue'
-import ProductSortSelect from './ProductSortSelect.vue'
 import PaginationNav from './PaginationNav.vue'
 import EmptyState from './EmptyState.vue'
 import { Button } from '@/components/ui/button'
@@ -257,6 +273,15 @@ const {
 })
 
 const groups = useProductListGroups(products, categoryMap, sort)
+
+const priceSortLabel = computed(() => {
+  if (sort.value === 'price_asc') return t('products.sort.price_desc')
+  if (sort.value === 'price_desc') return t('products.sort.default')
+  return t('products.sort.price_asc')
+})
+const togglePriceSort = () => {
+  changeSort(sort.value === 'price_asc' ? 'price_desc' : sort.value === 'price_desc' ? '' : 'price_asc')
+}
 
 // 大屏左侧有分类栏，网格比通栏时少一列
 const isList = computed(() => props.layout === 'list')
