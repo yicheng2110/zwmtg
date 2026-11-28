@@ -24,18 +24,7 @@
         </ErrorBoundary>
       </AtelierLayout>
 
-      <!-- custom 模板：编辑部纸张风外壳（直排刊头 + 砖橙强调 + 衬线大标题） -->
-      <CustomLayout v-else-if="activeTemplate === 'custom' && !isResellerConsole">
-        <ErrorBoundary>
-          <RouterView v-slot="{ Component }">
-            <Transition name="page-fade" mode="out-in">
-              <component :is="Component" />
-            </Transition>
-          </RouterView>
-        </ErrorBoundary>
-      </CustomLayout>
-
-      <!-- classic 模板 / 分销控制台（保持原有结构不变） -->
+      <!-- classic / custom 模板 / 分销控制台（保持原有结构不变；custom 为经典页面的独立副本） -->
       <template v-else>
         <Navbar v-if="!isResellerConsole" />
         <main class="flex-1" :class="isResellerConsole ? '' : 'pb-14 lg:pb-0'">
@@ -76,7 +65,6 @@ import MobileBottomNav from './components/MobileBottomNav.vue'
 // 独立模板外壳按需加载，classic 用户不会拉取其 chunk/样式
 const VaultLayout = defineAsyncComponent(() => import('./templates/vault/layout/VaultLayout.vue'))
 const AtelierLayout = defineAsyncComponent(() => import('./templates/atelier/layout/AtelierLayout.vue'))
-const CustomLayout = defineAsyncComponent(() => import('./templates/custom/layout/CustomLayout.vue'))
 
 // config 由 router.beforeEach 统一加载，无需在此重复调用
 const appStore = useAppStore()
