@@ -4,8 +4,6 @@ on:
   push:
     branches:
       - deploy
-    tags:
-      - "v*"
 
 env:
   REGISTRY: ghcr.io
@@ -34,7 +32,7 @@ jobs:
 
           {
             printf '%s:sha-%s\n' "${IMAGE_NAME}" "${GITEA_SHA}"
-            if [ "${GITEA_REF_NAME}" = "main" ]; then
+            if [ "${GITEA_REF_NAME}" = "deploy" ]; then
               printf '%s:latest\n' "${IMAGE_NAME}"
             else
               printf '%s:%s\n' "${IMAGE_NAME}" "${GITEA_REF_NAME}"
