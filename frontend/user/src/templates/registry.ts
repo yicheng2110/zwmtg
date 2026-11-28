@@ -3,15 +3,15 @@ import { useAppStore } from '../stores/app'
 /**
  * 店面模板系统（站长全局切换 · 渐进并行迁移）
  *
- * - 当前激活模板优先级：本地预览覆盖(?template=) > 站点全局配置(storefront_template) > 上次访问时的模板 > 默认 classic
- * - classic 沿用现有 ../views/*，vault 落在 ./vault/*，atelier 落在 ./atelier/*；
+ * - 当前激活模板优先级：本地预览覆盖(?template=) > 站点全局配置(storefront_template) > 上次访问时的模板 > 默认 custom
+ * - classic 沿用现有 ../views/*，vault 落在 ./vault/*，atelier 落在 ./atelier/*，custom 落在 ./custom/*；
  *   独立模板缺页时自动回退 classic，并通过各自 Layout/CSS 令牌统一整站视觉。
  */
 
-export type StorefrontTemplate = 'classic' | 'vault' | 'atelier'
+export type StorefrontTemplate = 'classic' | 'vault' | 'atelier' | 'custom'
 
-export const STOREFRONT_TEMPLATES: StorefrontTemplate[] = ['classic', 'vault', 'atelier']
-export const DEFAULT_TEMPLATE: StorefrontTemplate = 'classic'
+export const STOREFRONT_TEMPLATES: StorefrontTemplate[] = ['classic', 'vault', 'atelier', 'custom']
+export const DEFAULT_TEMPLATE: StorefrontTemplate = 'custom'
 
 const OVERRIDE_KEY = 'dj-storefront-template'
 // 站点配置是异步拿到的；记住上次生效的模板，配置返回前先按它渲染，避免每次打开都先闪一下 classic 外壳
@@ -90,6 +90,7 @@ export const getActiveTemplate = (): StorefrontTemplate => {
 // 各独立模板页面（按需动态加载）。key 形如 './vault/Home.vue'、'./atelier/Home.vue'
 const vaultViews = import.meta.glob('./vault/**/*.vue')
 const atelierViews = import.meta.glob('./atelier/**/*.vue')
+const customViews = import.meta.glob('./custom/**/*.vue')
 
 type ViewLoader = () => Promise<unknown>
 
@@ -105,6 +106,9 @@ export const templateView = (name: string, classicLoader: ViewLoader): ViewLoade
             if (loader) return loader()
         } else if (active === 'atelier') {
             const loader = atelierViews[`./atelier/${name}.vue`]
+            if (loader) return loader()
+        } else if (active === 'custom') {
+            const loader = customViews[`./custom/${name}.vue`]
             if (loader) return loader()
         }
         return classicLoader()

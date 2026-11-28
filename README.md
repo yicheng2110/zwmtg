@@ -144,9 +144,10 @@ placeholder, which the server rewrites on startup. Consequences for admin code:
   and prefixing again yields `/admin/admin/...`
 
 **Storefront templates.** The customer frontend ships more than one look, selected by the
-`storefront_template` site setting (`classic`, `vault`). Template pages live in
-`src/templates/<name>/` and fall back to `src/views/` when a page has no template-specific
-version; see `src/templates/registry.ts`. Append `?template=vault` to preview one locally.
+`storefront_template` site setting (`custom` — the default, `classic`, `vault`, `atelier`).
+Template pages live in `src/templates/<name>/` and fall back to `src/views/` when a page has
+no template-specific version; see `src/templates/registry.ts`. Append `?template=custom` to
+preview one locally.
 
 **i18n.** Both frontends and all API responses are localized — Simplified Chinese, Traditional
 Chinese, and English. Do not hard-code user-facing strings on either side.

@@ -536,7 +536,8 @@ const (
 	StorefrontTemplateClassic = "classic"
 	StorefrontTemplateVault   = "vault"
 	StorefrontTemplateAtelier = "atelier"
-	StorefrontTemplateDefault = StorefrontTemplateClassic
+	StorefrontTemplateCustom  = "custom"
+	StorefrontTemplateDefault = StorefrontTemplateCustom
 )
 
 // 站点语言常量
