@@ -181,6 +181,14 @@
     "previous": "Previous",
     "next": "Next",
     "price": "Price",
+    "sort": {
+      "label": "Sort products",
+      "default": "Default order",
+      "price_asc": "Public price (low to high)",
+      "price_desc": "Public price (high to low)",
+      "stock_asc": "Stock: low to high",
+      "stock_desc": "Stock: high to low"
+    },
     "categoryLabel": "Category",
     "searchLabel": "Search",
     "searchPlaceholder": "Search products",

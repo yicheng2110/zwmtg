@@ -1,15 +1,23 @@
 package producthttp
 
 import (
+	"encoding/json"
 	"errors"
+	"net/http"
+	"net/http/httptest"
 	"testing"
 
+	"github.com/dujiao-next/internal/constants"
 	productcontract "github.com/dujiao-next/internal/modules/catalog/product/contract"
 	productdomain "github.com/dujiao-next/internal/modules/catalog/product/domain"
+	productpresenter "github.com/dujiao-next/internal/modules/catalog/product/transport/presenter"
 
 	reseller "github.com/dujiao-next/internal/modules/reseller/contract"
+	"github.com/dujiao-next/internal/platform/http/response"
 	"github.com/dujiao-next/internal/shared/money"
+	"github.com/gin-gonic/gin"
 	"github.com/shopspring/decimal"
+	"github.com/stretchr/testify/require"
 )
 
 type stubResellerDisplayPricer struct {
@@ -183,4 +191,99 @@ func TestDecoratePublicProductForTenantInvalidDisplayPricingIsHidden(t *testing.
 			}
 		})
 	}
+}
+
+type pagedPublicProducts struct {
+	PublicProductQueries
+	products []productdomain.Product
+	pages    []int
+}
+
+func (s *pagedPublicProducts) ListPublicForTenant(_ reseller.TenantContext, category, search string, page, size int) ([]productdomain.Product, int64, error) {
+	if category != "3" || search != "test" {
+		return nil, 0, nil
+	}
+	s.pages = append(s.pages, page)
+	start := min((page-1)*size, len(s.products))
+	return s.products[start:min(start+size, len(s.products))], int64(len(s.products)), nil
+}
+
+func (*pagedPublicProducts) ApplyAutoStockCounts([]productdomain.Product) error { return nil }
+
+func TestPublicProductSortBeforePagination(t *testing.T) {
+	queries := &pagedPublicProducts{}
+	for id := uint(1); id <= 101; id++ {
+		product := productdomain.Product{ID: id, PriceAmount: money.FromDecimal(decimal.NewFromInt(10))}
+		if id == 101 {
+			product.SKUs = []productdomain.ProductSKU{{ID: 1, IsActive: true, PriceAmount: money.FromDecimal(decimal.NewFromInt(2))}}
+		}
+		queries.products = append(queries.products, product)
+	}
+	handler := &PublicHandler{products: queries}
+	router := gin.New()
+	RegisterPublicRoutes(router, handler)
+	for _, tc := range []struct {
+		query string
+		ids   []uint
+		pages []int
+	}{
+		{"page=1", []uint{1, 2}, []int{1}},
+		{"page=1&sort=price_asc", []uint{101, 1}, []int{1, 2}},
+		{"page=2&sort=price_asc", []uint{2, 3}, []int{1, 2}},
+		{"page=51&sort=price_desc", []uint{101}, []int{1, 2}},
+	} {
+		t.Run(tc.query, func(t *testing.T) {
+			queries.pages = nil
+			recorder := httptest.NewRecorder()
+			router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/products?category_id=3&search=test&page_size=2&"+tc.query, nil))
+			require.Equal(t, http.StatusOK, recorder.Code)
+			var body struct {
+				Data       []productpresenter.Product `json:"data"`
+				Pagination response.Pagination        `json:"pagination"`
+			}
+			require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
+			ids := make([]uint, 0, len(body.Data))
+			for _, product := range body.Data {
+				ids = append(ids, product.ID)
+			}
+			require.Equal(t, tc.ids, ids)
+			require.Equal(t, int64(101), body.Pagination.Total)
+			require.Equal(t, tc.pages, queries.pages)
+		})
+	}
+
+	queries.pages = nil
+	recorder := httptest.NewRecorder()
+	router.ServeHTTP(recorder, httptest.NewRequest(http.MethodGet, "/products?category_id=3&search=test&sort=unknown", nil))
+	var body response.Response
+	require.NoError(t, json.Unmarshal(recorder.Body.Bytes(), &body))
+	require.Equal(t, response.CodeBadRequest, body.StatusCode)
+	require.Empty(t, queries.pages)
+}
+
+func TestPublicStockSortUsesOnlyPublicQuantities(t *testing.T) {
+	rangeMin := 6
+	exact := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayExact, ManualStockAvailable: 8}
+	auto := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayExact, FulfillmentType: constants.FulfillmentTypeAuto, AutoStockAvailable: 9}
+	unlimited := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayExact, StockStatus: constants.ProductStockStatusUnlimited}
+	soldOut := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayExact, StockStatus: constants.ProductStockStatusOutOfStock}
+	stockRange := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayRange, ManualStockAvailable: 20, StockRangeMin: &rangeMin}
+	hidden := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayHidden, ManualStockAvailable: 100}
+	statusOnly := productpresenter.Product{StockDisplayMode: constants.ProductStockDisplayStatus, ManualStockAvailable: 1}
+
+	require.Negative(t, publicStockAsc.compare(soldOut, stockRange))
+	require.Negative(t, publicStockAsc.compare(stockRange, exact))
+	require.Negative(t, publicStockAsc.compare(exact, auto))
+	require.Negative(t, publicStockDesc.compare(unlimited, auto))
+	require.Negative(t, publicStockAsc.compare(unlimited, hidden))
+	require.Negative(t, publicStockDesc.compare(soldOut, hidden))
+	require.Zero(t, publicStockDesc.compare(hidden, statusOnly))
+}
+
+func TestPublicPriceSortUsesPromotion(t *testing.T) {
+	promo := money.FromDecimal(decimal.NewFromInt(2))
+	discounted := productpresenter.Product{PriceAmount: money.FromDecimal(decimal.NewFromInt(20)), PromotionPriceAmount: &promo}
+	regular := productpresenter.Product{PriceAmount: money.FromDecimal(decimal.NewFromInt(10))}
+	require.Negative(t, publicPriceAsc.compare(discounted, regular))
+	require.Positive(t, publicPriceDesc.compare(discounted, regular))
 }

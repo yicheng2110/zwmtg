@@ -2,6 +2,7 @@ import { computed, type ComputedRef, type Ref } from 'vue'
 import { normalizeCategoryParentId, type PublicCategory } from '../utils/category'
 import { useLocalized } from './useProduct'
 import { useI18n } from 'vue-i18n'
+import type { ProductListSort } from '../utils/productListSort'
 
 export interface ProductGroup {
   categoryId: number | null
@@ -13,12 +14,17 @@ export interface ProductGroup {
 export function useProductListGroups(
   products: Ref<any[]>,
   categoryMap: ComputedRef<Map<number, PublicCategory>>,
+  sort: Ref<ProductListSort>,
 ): ComputedRef<ProductGroup[]> {
   const { getLocalizedText } = useLocalized()
   const { t } = useI18n()
 
   return computed<ProductGroup[]>(() => {
     if (products.value.length === 0) return []
+    // 启用排序时按接口的全局顺序渲染，分类分组会打乱跨分类商品的顺序。
+    if (sort.value) {
+      return [{ categoryId: null, categoryName: '', categoryIcon: null, products: products.value }]
+    }
 
     const catMap = categoryMap.value
     const groupMap = new Map<number | null, ProductGroup>()

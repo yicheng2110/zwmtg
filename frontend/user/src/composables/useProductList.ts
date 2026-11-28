@@ -1,9 +1,11 @@
-import { computed, ref, watch } from 'vue'
-import { useRouter, useRoute } from 'vue-router'
+import { computed, nextTick, ref, watch } from 'vue'
+import { useRouter, useRoute, type LocationQueryRaw } from 'vue-router'
 import { productAPI, categoryAPI } from '../api'
+import type { ProductListParams } from '../api/product'
 import { buildCategoryGroups, createCategoryMap, normalizeCategoryParentId, type PublicCategory } from '../utils/category'
 import { debounceAsync } from '../utils/debounce'
 import { resetListScrollSignal, resolveListScrollSignal } from '../utils/listScrollSignal'
+import { normalizeProductListSort, type ProductListSort } from '../utils/productListSort'
 
 export interface UseProductListOptions {
   pageSize?: number
@@ -29,6 +31,7 @@ export function useProductList(options: UseProductListOptions = {}) {
   const categories = ref<PublicCategory[]>([])
   const selectedCategory = ref<number | null>(null)
   const searchQuery = ref('')
+  const sort = ref<ProductListSort>('')
   const currentPage = ref(1)
   const pageSize = ref(defaultPageSize)
   const totalPages = ref(0)
@@ -39,10 +42,12 @@ export function useProductList(options: UseProductListOptions = {}) {
   const categoryMap = computed(() => createCategoryMap(categories.value))
 
   let initializing = true
-  // 记录最近一次真正用于请求的页码/关键词，URL 监听据此判断是否需要重新加载。
+  // 记录最近一次真正用于请求的页码、关键词和排序，URL 监听据此判断是否需要重新加载。
   // 不能用 currentPage / searchQuery 比对：它们可能已被 changePage、清空搜索等提前改写过。
   let appliedPage = 1
   let appliedKeyword = ''
+  let appliedSort: ProductListSort = ''
+  let latestRequest = 0
 
   const isParentExpanded = (categoryId: number) => {
     return expandedParentIds.value.includes(categoryId)
@@ -90,12 +95,12 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   /**
-   * 计算需要写入 URL 的分页/搜索状态，基于最新 route.query 合并，
+   * 计算需要写入 URL 的分页/搜索/排序状态，基于最新 route.query 合并，
    * 避免多个写入点互相覆盖。
    * page=1、关键词为空时不带参数，保持 URL 简洁。
    */
-  const buildQuery = (): Record<string, string> => {
-    const query: Record<string, string> = { ...route.query as Record<string, string> }
+  const buildQuery = (): LocationQueryRaw => {
+    const query: LocationQueryRaw = { ...route.query }
     if (currentPage.value > 1) {
       query.page = String(currentPage.value)
     } else {
@@ -107,13 +112,18 @@ export function useProductList(options: UseProductListOptions = {}) {
     } else {
       delete query.q
     }
+    if (sort.value) {
+      query.sort = sort.value
+    } else {
+      delete query.sort
+    }
     return query
   }
 
   /** 把分页/搜索状态写入 URL；URL 没有实际变化时返回 false，不会触发导航 */
   const syncQuery = (): boolean => {
     const query = buildQuery()
-    const current = route.query as Record<string, string>
+    const current = route.query
     const unchanged =
       Object.keys(query).length === Object.keys(current).length &&
       Object.entries(query).every(([key, value]) => current[key] === value)
@@ -124,14 +134,16 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const loadProducts = async () => {
+    const request = ++latestRequest
     loading.value = true
     resetListScrollSignal()
     const page = currentPage.value
     const keyword = searchQuery.value.trim()
     appliedPage = page
     appliedKeyword = keyword
+    appliedSort = sort.value
     try {
-      const params: any = {
+      const params: ProductListParams = {
         page,
         page_size: pageSize.value,
       }
@@ -141,7 +153,11 @@ export function useProductList(options: UseProductListOptions = {}) {
       if (keyword) {
         params.search = keyword
       }
+      if (appliedSort) {
+        params.sort = appliedSort
+      }
       const response = await productAPI.list(params)
+      if (request !== latestRequest) return
       products.value = response.data.data || []
       if (response.data.pagination) {
         totalPages.value = response.data.pagination.total_page || 0
@@ -159,8 +175,10 @@ export function useProductList(options: UseProductListOptions = {}) {
     } catch (error) {
       console.error('Failed to load products:', error)
     } finally {
-      loading.value = false
-      resolveListScrollSignal()
+      if (request === latestRequest) {
+        loading.value = false
+        resolveListScrollSignal()
+      }
     }
   }
 
@@ -174,11 +192,23 @@ export function useProductList(options: UseProductListOptions = {}) {
   }
 
   const debouncedLoadProducts = debounceAsync(loadProducts, 300)
+  const queueProductLoad = () => {
+    latestRequest++
+    loading.value = true
+    void debouncedLoadProducts()
+  }
 
   const changePage = (page: number) => {
     if (page < 1 || page > totalPages.value) return
     currentPage.value = page
     // URL 更新后由 watch(route.query.page) 触发加载，避免双重请求
+    syncQuery()
+  }
+
+  const changeSort = (value: ProductListSort) => {
+    if (sort.value === value) return
+    sort.value = value
+    currentPage.value = 1
     syncQuery()
   }
 
@@ -188,7 +218,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     searchQuery.value = ''
     if (!syncQuery()) {
       currentPage.value = 1
-      debouncedLoadProducts()
+      queueProductLoad()
     }
   }
 
@@ -196,7 +226,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     currentPage.value = 1
     // 关键词没变时 URL 不变，watch(route.query.q) 不会触发，需主动加载一次
     if (!syncQuery()) {
-      debouncedLoadProducts()
+      queueProductLoad()
     }
   }
 
@@ -232,7 +262,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     if (initializing) return
     currentPage.value = 1
     syncExpandedCategoryState()
-    debouncedLoadProducts()
+    queueProductLoad()
 
     if (selectedCategory.value) {
       const matched = categories.value.find((category) => category.id === selectedCategory.value)
@@ -272,24 +302,25 @@ export function useProductList(options: UseProductListOptions = {}) {
     },
   )
 
-  // URL 里的 page / q 变化时（包括浏览器后退/前进）同步状态并加载
+  // URL 里的分页、搜索或排序变化时（包括浏览器后退/前进）同步状态并加载
   watch(
-    () => [route.query.page, route.query.q] as const,
+    () => [route.query.page, route.query.q, route.query.sort] as const,
     () => {
       if (initializing) return
       const page = readPageFromQuery()
       const keyword = readKeywordFromQuery()
-      if (page === appliedPage && keyword === appliedKeyword) return
-      const keywordChanged = keyword !== appliedKeyword
+      const order = normalizeProductListSort(route.query.sort)
+      const pageChanged = page !== appliedPage
+      const filtersChanged = keyword !== appliedKeyword || order !== appliedSort
       currentPage.value = page
+      sort.value = order
       // 只在 URL 与输入框真正不一致时回写（后退/前进、外部链接）。
       // 用 trim 后比较，避免把用户正在输入的尾随空格吃掉。
       if (searchQuery.value.trim() !== keyword) {
         searchQuery.value = keyword
       }
-      debouncedLoadProducts()
-      // 关键词变化时已回到第 1 页并重置列表，不需要额外滚动
-      if (!keywordChanged) {
+      if (pageChanged || filtersChanged) queueProductLoad()
+      if (pageChanged && !filtersChanged) {
         window.scrollTo({ top: getScrollTop(), behavior: 'smooth' })
       }
     },
@@ -300,18 +331,22 @@ export function useProductList(options: UseProductListOptions = {}) {
     if (syncSelectedCategoryFromRoute()) {
       syncExpandedCategoryState()
     }
-    // 初始化时从 URL 恢复关键词和页码
+    // 初始化时从 URL 恢复关键词、页码和排序
     const keyword = readKeywordFromQuery()
     if (keyword) {
       searchQuery.value = keyword
     }
     currentPage.value = readPageFromQuery()
-    await loadProducts()
+    sort.value = normalizeProductListSort(route.query.sort)
+    // 先让侦听器跳过初始状态赋值，再开放用户操作，避免分类链接上的页码被重置。
+    await nextTick()
     initializing = false
+    await loadProducts()
   }
 
   const cleanup = () => {
     debouncedLoadProducts.cancel()
+    latestRequest++
   }
 
   return {
@@ -320,6 +355,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     categories,
     selectedCategory,
     searchQuery,
+    sort,
     currentPage,
     pageSize,
     totalPages,
@@ -334,6 +370,7 @@ export function useProductList(options: UseProductListOptions = {}) {
     loadProducts,
     loadCategories,
     changePage,
+    changeSort,
     clearSearch,
     onSearch,
     syncSelectedCategoryFromRoute,

@@ -71,6 +71,9 @@
       </aside>
 
       <div class="min-w-0 flex-1 pt-4 lg:pt-0">
+        <div class="mb-3 flex justify-end">
+          <ProductSortSelect :model-value="sort" @update:model-value="changeSort" />
+        </div>
         <div v-if="loading" :class="isList ? 'theme-float rounded-[22px] bg-card p-2 md:p-3' : gridClass" aria-hidden="true">
           <template v-if="isList">
             <div v-for="i in 8" :key="i" class="flex items-center gap-3 px-2 py-2 md:px-3">
@@ -96,7 +99,7 @@
           <!-- 列表模式：每个分类是一张价目表，表头一行、商品一行一条 -->
           <template v-if="isList">
             <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="theme-float mb-5 rounded-[22px] bg-card p-2 last:mb-0 md:p-3">
-              <div class="flex items-center gap-3 px-2 pb-2 pt-1.5 md:px-3 md:pt-2">
+              <div v-if="!sort" class="flex items-center gap-3 px-2 pb-2 pt-1.5 md:px-3 md:pt-2">
                 <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-8 w-8 shrink-0 rounded-[10px] object-cover" />
                 <h2 class="min-w-0 truncate text-[17px] font-bold tracking-tight md:text-[19px]">{{ group.categoryName }}</h2>
                 <span class="shrink-0 rounded-full bg-secondary px-2 text-xs font-semibold leading-[22px] tabular-nums text-muted-foreground">{{ group.products.length }}</span>
@@ -132,7 +135,7 @@
 
           <template v-else>
           <section v-for="group in groups" :key="group.categoryId ?? 'uncategorized'" class="mb-9 last:mb-0">
-            <div class="mb-4 flex items-center gap-3">
+            <div v-if="!sort" class="mb-4 flex items-center gap-3">
               <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" alt="" loading="lazy" class="h-9 w-9 shrink-0 rounded-[11px] object-cover" />
               <h2 class="min-w-0 truncate text-[19px] font-bold tracking-tight md:text-[22px]">{{ group.categoryName }}</h2>
               <!-- 分页下一页里未必装得下整个分类，可点进去看全部 -->
@@ -151,7 +154,7 @@
                 v-for="(product, index) in group.products"
                 :key="product.id"
                 :product="product"
-                :lead="index === 0 && group.products.length >= LEAD_MIN_GROUP_SIZE"
+                :lead="!sort && index === 0 && group.products.length >= LEAD_MIN_GROUP_SIZE"
                 @click="goToProduct"
                 @quick-buy="openQuickBuy"
               />
@@ -204,6 +207,7 @@ import { useProductList } from '../composables/useProductList'
 import { useProductListGroups } from '../composables/useProductListGroups'
 import ProductCard, { rowColsClass } from './ProductCard.vue'
 import ProductQuickBuy from './ProductQuickBuy.vue'
+import ProductSortSelect from './ProductSortSelect.vue'
 import PaginationNav from './PaginationNav.vue'
 import EmptyState from './EmptyState.vue'
 import { Button } from '@/components/ui/button'
@@ -233,12 +237,14 @@ const {
   products,
   selectedCategory,
   searchQuery,
+  sort,
   currentPage,
   totalPages,
   categoryGroups,
   categoryMap,
   selectCategory,
   changePage,
+  changeSort,
   clearSearch,
   onSearch,
   initialize,
@@ -250,7 +256,7 @@ const {
   getScrollTop: () => Math.max(0, (rootRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 96),
 })
 
-const groups = useProductListGroups(products, categoryMap)
+const groups = useProductListGroups(products, categoryMap, sort)
 
 // 大屏左侧有分类栏，网格比通栏时少一列
 const isList = computed(() => props.layout === 'list')

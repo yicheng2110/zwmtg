@@ -181,6 +181,14 @@
     "previous": "上一页",
     "next": "下一页",
     "price": "价格",
+    "sort": {
+      "label": "商品排序",
+      "default": "默认排序",
+      "price_asc": "公开价格从低到高",
+      "price_desc": "公开价格从高到低",
+      "stock_asc": "库存从少到多",
+      "stock_desc": "库存从多到少"
+    },
     "categoryLabel": "分类",
     "searchLabel": "搜索",
     "searchPlaceholder": "搜索商品名称",

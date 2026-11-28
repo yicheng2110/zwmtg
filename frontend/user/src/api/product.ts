@@ -1,7 +1,16 @@
 import { api } from './client'
+import type { ProductListSort } from '../utils/productListSort'
+
+export interface ProductListParams {
+    page?: number
+    page_size?: number
+    category_id?: number
+    search?: string
+    sort?: ProductListSort
+}
 
 export const productAPI = {
-    list: (params?: any) => api.get('/public/products', { params }),
+    list: (params?: ProductListParams) => api.get('/public/products', { params }),
     detail: (slug: string) => api.get(`/public/products/${slug}`),
 }
 

@@ -3,6 +3,7 @@ package producthttp
 import (
 	"context"
 	"errors"
+	"slices"
 	"strings"
 
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
@@ -111,28 +112,51 @@ func (h *PublicHandler) GetProducts(c *gin.Context) {
 	categoryID := c.Query("category_id")
 	search := strings.TrimSpace(c.Query("search"))
 	tenant := tenantFromRequest(c)
+	order := publicProductSort(c.Query("sort"))
+	if !order.valid() {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	if isResellerTenant(tenant) && h.pricer == nil {
+		ginutil.RespondError(c, response.CodeNotFound, "error.product_not_found", nil)
+		return
+	}
 
-	products, total, err := h.products.ListPublicForTenant(tenant, categoryID, search, page, pageSize)
+	var products []productpresenter.Product
+	var total int64
+	var err error
+	if order == "" {
+		products, total, err = h.listPublicProducts(tenant, categoryID, search, page, pageSize)
+	} else {
+		products, total, err = h.listSortedPublicProducts(c.Request.Context(), tenant, categoryID, search, page, pageSize, order)
+	}
 	if err != nil {
 		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
 		return
 	}
+	response.SuccessWithPage(c, products, response.BuildPagination(page, pageSize, total))
+}
 
+func (h *PublicHandler) listPublicProducts(tenant reseller.TenantContext, categoryID, search string, page, pageSize int) ([]productpresenter.Product, int64, error) {
+	products, total, err := h.products.ListPublicForTenant(tenant, categoryID, search, page, pageSize)
+	if err != nil {
+		return nil, 0, err
+	}
+	decorated, err := h.decoratePublicProducts(tenant, products)
+	return decorated, total, err
+}
+
+func (h *PublicHandler) decoratePublicProducts(tenant reseller.TenantContext, products []productdomain.Product) ([]productpresenter.Product, error) {
 	if err := h.products.ApplyAutoStockCounts(products); err != nil {
-		ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
-		return
+		return nil, err
 	}
 
 	var resellerBatch *reseller.DisplayPricingBatch
-	if isResellerTenant(tenant) {
-		if h.pricer == nil {
-			ginutil.RespondError(c, response.CodeNotFound, "error.product_not_found", nil)
-			return
-		}
+	if len(products) > 0 && isResellerTenant(tenant) {
+		var err error
 		resellerBatch, err = h.pricer.LoadDisplayPricingBatch(tenant, products)
 		if err != nil {
-			ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", err)
-			return
+			return nil, err
 		}
 	}
 
@@ -143,14 +167,39 @@ func (h *PublicHandler) GetProducts(c *gin.Context) {
 			if errors.Is(derr, productcontract.ErrResellerProductNotListed) {
 				continue
 			}
-			ginutil.RespondError(c, response.CodeInternal, "error.product_fetch_failed", derr)
-			return
+			return nil, derr
 		}
 		decorated = append(decorated, item)
 	}
 
-	pagination := response.BuildPagination(page, pageSize, total)
-	response.SuccessWithPage(c, decorated, pagination)
+	return decorated, nil
+}
+
+// 单次批量读取限制在 100 个商品，复用公开售价和库存展示规则，避免按未公开的值排序。
+func (h *PublicHandler) listSortedPublicProducts(ctx context.Context, tenant reseller.TenantContext, categoryID, search string, page, pageSize int, order publicProductSort) ([]productpresenter.Product, int64, error) {
+	const batchSize = 100
+	products := make([]productpresenter.Product, 0)
+	for batchPage := 1; ; batchPage++ {
+		if err := ctx.Err(); err != nil {
+			return nil, 0, err
+		}
+		batch, total, err := h.listPublicProducts(tenant, categoryID, search, batchPage, batchSize)
+		if err != nil {
+			return nil, 0, err
+		}
+		products = append(products, batch...)
+		if int64(batchPage)*batchSize >= total {
+			break
+		}
+	}
+	// 先排公开结果再分页。稳定排序让相同价格或库存的商品保留后台权重顺序。
+	slices.SortStableFunc(products, order.compare)
+	total := len(products)
+	if total == 0 || page-1 > (total-1)/pageSize {
+		return products[:0], int64(total), nil
+	}
+	start := (page - 1) * pageSize
+	return products[start:min(start+pageSize, total)], int64(total), nil
 }
 
 // GetProductBySlug 根据 slug 获取商品详情

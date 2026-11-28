@@ -138,27 +138,30 @@
           </span>
         </div>
 
-        <div class="inline-flex items-center rounded-[10px] border bg-card p-0.5 shadow-xs">
-          <button
-            type="button"
-            class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
-            :class="!isTableView ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
-            :aria-pressed="!isTableView"
-            @click="viewMode = 'grid'"
-          >
-            <LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{{ t('atelier.viewCard') }}</span>
-          </button>
-          <button
-            type="button"
-            class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
-            :class="isTableView ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
-            :aria-pressed="isTableView"
-            @click="viewMode = 'list'"
-          >
-            <List class="h-3.5 w-3.5" aria-hidden="true" />
-            <span>{{ t('atelier.viewTable') }}</span>
-          </button>
+        <div class="flex flex-wrap items-center gap-2">
+          <ProductSortSelect :model-value="sort" @update:model-value="changeSort" />
+          <div class="inline-flex items-center rounded-[10px] border bg-card p-0.5 shadow-xs">
+            <button
+              type="button"
+              class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
+              :class="!isTableView ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
+              :aria-pressed="!isTableView"
+              @click="viewMode = 'grid'"
+            >
+              <LayoutGrid class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{{ t('atelier.viewCard') }}</span>
+            </button>
+            <button
+              type="button"
+              class="inline-flex h-7.5 items-center gap-1.5 rounded-[8px] px-2.5 text-xs font-semibold transition-colors"
+              :class="isTableView ? 'bg-secondary text-foreground' : 'text-muted-foreground hover:text-foreground'"
+              :aria-pressed="isTableView"
+              @click="viewMode = 'list'"
+            >
+              <List class="h-3.5 w-3.5" aria-hidden="true" />
+              <span>{{ t('atelier.viewTable') }}</span>
+            </button>
+          </div>
         </div>
       </div>
 
@@ -200,7 +203,7 @@
           :class="isTableView ? 'mb-8 last:mb-0' : 'mb-9 last:mb-0'"
         >
           <div
-            v-if="groups.length > 1 || !selectedCategory"
+            v-if="!sort && (groups.length > 1 || !selectedCategory)"
             class="flex items-center justify-between gap-3"
             :class="isTableView ? 'mb-3' : 'mb-3.5'"
           >
@@ -317,6 +320,7 @@ import { useProductListGroups } from '../../../composables/useProductListGroups'
 import { useFooterConfig } from '../../../composables/useFooterConfig'
 import AtelierProductCard, { atelierRowColsClass } from './AtelierProductCard.vue'
 import ProductQuickBuy from '../../../components/ProductQuickBuy.vue'
+import ProductSortSelect from '../../../components/ProductSortSelect.vue'
 import PaginationNav from '../../../components/PaginationNav.vue'
 import EmptyState from '../../../components/EmptyState.vue'
 import { Button } from '@/components/ui/button'
@@ -354,6 +358,7 @@ const {
   products,
   selectedCategory,
   searchQuery,
+  sort,
   currentPage,
   totalPages,
   total,
@@ -361,6 +366,7 @@ const {
   categoryMap,
   selectCategory,
   changePage,
+  changeSort,
   clearSearch,
   onSearch,
   initialize,
@@ -371,7 +377,7 @@ const {
   getScrollTop: () => Math.max(0, (shelfRef.value?.getBoundingClientRect().top ?? 0) + window.scrollY - 92),
 })
 
-const groups = useProductListGroups(products, categoryMap)
+const groups = useProductListGroups(products, categoryMap, sort)
 const displayTotal = computed(() => total.value || products.value.length)
 
 // 初始视图跟随后台配置的 template_mode，同时允许用户自由切换精密卡片 / 规格横表

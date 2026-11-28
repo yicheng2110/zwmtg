@@ -17,15 +17,18 @@
 
           <main class="min-w-0">
             <!-- 搜索 -->
-            <div class="relative mb-4">
-              <Search class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
-              <input
-                v-model="searchQuery"
-                class="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-10 text-[15px] text-foreground transition-colors placeholder:text-muted-foreground hover:border-hairline-strong"
-                :placeholder="t('products.searchBoxPlaceholder')"
-                :aria-label="t('products.searchLabel')"
-              />
-              <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
+            <div class="mb-4 flex flex-wrap items-center gap-2">
+              <div class="relative min-w-40 flex-1">
+                <Search class="pointer-events-none absolute left-3.5 top-1/2 h-[18px] w-[18px] -translate-y-1/2 text-muted-foreground" />
+                <input
+                  v-model="searchQuery"
+                  class="h-11 w-full rounded-xl border border-border bg-card pl-10 pr-10 text-[15px] text-foreground transition-colors placeholder:text-muted-foreground hover:border-hairline-strong"
+                  :placeholder="t('products.searchBoxPlaceholder')"
+                  :aria-label="t('products.searchLabel')"
+                />
+                <button v-if="searchQuery" type="button" class="absolute right-2.5 top-1/2 grid h-6 w-6 -translate-y-1/2 place-items-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground" :aria-label="t('blog.searchClear')" @click="clearSearch"><X class="h-3.5 w-3.5" /></button>
+              </div>
+              <ProductSortSelect :model-value="sort" @update:model-value="changeSort" />
             </div>
 
             <!-- 骨架 -->
@@ -36,7 +39,7 @@
             <!-- 分组列表 -->
             <div v-else-if="listProductGroups.length" class="space-y-6">
               <div v-for="group in listProductGroups" :key="group.categoryId ?? 'uncategorized'">
-                <div class="mb-2.5 flex items-center gap-2 px-0.5">
+                <div v-if="!sort" class="mb-2.5 flex items-center gap-2 px-0.5">
                   <span class="h-4 w-1 flex-none rounded-full bg-primary"></span>
                   <img v-if="group.categoryIcon" :src="getImageUrl(group.categoryIcon)" :alt="group.categoryName" loading="lazy" class="h-5 w-5 flex-none rounded object-cover" />
                   <span class="min-w-0 truncate text-sm font-bold text-foreground">{{ group.categoryName }}</span>
@@ -176,6 +179,7 @@ import { getImageUrl } from '../../utils/image'
 import { useLocalized } from '../../composables/useProduct'
 import { useProductList } from '../../composables/useProductList'
 import { useProductListGroups } from '../../composables/useProductListGroups'
+import ProductSortSelect from '../../components/ProductSortSelect.vue'
 import { usePageSeo } from '../../composables/usePageSeo'
 import { useAppStore } from '../../stores/app'
 import VaultProductCard from './components/VaultProductCard.vue'
@@ -207,6 +211,8 @@ const {
   products: listProducts,
   selectedCategory,
   searchQuery,
+  sort,
+  changeSort,
   currentPage: listCurrentPage,
   totalPages: listTotalPages,
   expandedParentIds,
@@ -220,7 +226,7 @@ const {
   cleanup: listCleanup,
 } = useProductList({ pageSize: 20, homeRouteName: 'home' })
 
-const listProductGroups = useProductListGroups(listProducts, listCategoryMap)
+const listProductGroups = useProductListGroups(listProducts, listCategoryMap, sort)
 
 const listPageWindow = computed(() => {
   const total = listTotalPages.value

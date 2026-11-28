@@ -34,6 +34,9 @@
 
       <!-- 商品区 -->
       <section>
+        <div class="mb-3 flex justify-end">
+          <ProductSortSelect :model-value="sort" @update:model-value="changeSort" />
+        </div>
         <div v-if="loading" class="grid gap-4 grid-cols-[repeat(auto-fill,minmax(228px,1fr))]">
           <div v-for="i in 9" :key="i" class="h-[280px] rounded-lg border bg-card"></div>
         </div>
@@ -92,6 +95,7 @@ import type { PublicCategory } from '../../utils/category'
 import VaultProductCard from './components/VaultProductCard.vue'
 import VaultCategorySidebar from './components/VaultCategorySidebar.vue'
 import ProductQuickBuy from '../../components/ProductQuickBuy.vue'
+import ProductSortSelect from '../../components/ProductSortSelect.vue'
 
 const { t } = useI18n()
 const route = useRoute()
@@ -109,6 +113,8 @@ const {
   products,
   selectedCategory,
   searchQuery,
+  sort,
+  changeSort,
   currentPage,
   totalPages,
   expandedParentIds,

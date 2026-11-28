@@ -181,6 +181,14 @@
     "previous": "上一頁",
     "next": "下一頁",
     "price": "價格",
+    "sort": {
+      "label": "商品排序",
+      "default": "預設排序",
+      "price_asc": "公開價格從低到高",
+      "price_desc": "公開價格從高到低",
+      "stock_asc": "庫存從少到多",
+      "stock_desc": "庫存從多到少"
+    },
     "categoryLabel": "分類",
     "searchLabel": "搜尋",
     "searchPlaceholder": "搜尋商品名稱",

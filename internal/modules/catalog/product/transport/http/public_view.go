@@ -1,7 +1,9 @@
 package producthttp
 
 import (
+	"cmp"
 	"errors"
+	"math"
 	"strings"
 
 	promotiondomain "github.com/dujiao-next/internal/modules/promotion/domain"
@@ -314,4 +316,75 @@ func resolvePublicDisplaySKUID(product *productdomain.Product) uint {
 		return sku.ID
 	}
 	return 0
+}
+
+type publicProductSort string
+
+const (
+	publicPriceAsc  publicProductSort = "price_asc"
+	publicPriceDesc publicProductSort = "price_desc"
+	publicStockAsc  publicProductSort = "stock_asc"
+	publicStockDesc publicProductSort = "stock_desc"
+)
+
+func (order publicProductSort) valid() bool {
+	switch order {
+	case "", publicPriceAsc, publicPriceDesc, publicStockAsc, publicStockDesc:
+		return true
+	default:
+		return false
+	}
+}
+
+func (order publicProductSort) compare(a, b productpresenter.Product) int {
+	switch order {
+	case publicPriceAsc:
+		return publicListPrice(a).Decimal.Cmp(publicListPrice(b).Decimal)
+	case publicPriceDesc:
+		return publicListPrice(b).Decimal.Cmp(publicListPrice(a).Decimal)
+	default:
+		aQty, aKnown := publicListStock(a)
+		bQty, bKnown := publicListStock(b)
+		if !aKnown {
+			if !bKnown {
+				return 0
+			}
+			return 1
+		}
+		if !bKnown {
+			return -1
+		}
+		if order == publicStockDesc {
+			return cmp.Compare(bQty, aQty)
+		}
+		return cmp.Compare(aQty, bQty)
+	}
+}
+
+func publicListPrice(product productpresenter.Product) money.Amount {
+	if promo := product.PromotionPriceAmount; promo != nil && promo.Decimal.LessThan(product.PriceAmount.Decimal) {
+		return *promo
+	}
+	return product.PriceAmount
+}
+
+func publicListStock(product productpresenter.Product) (int64, bool) {
+	mode := product.StockDisplayMode
+	if mode != constants.ProductStockDisplayExact && mode != constants.ProductStockDisplayRange {
+		return 0, false
+	}
+	switch product.StockStatus {
+	case constants.ProductStockStatusUnlimited:
+		return math.MaxInt64, true
+	case constants.ProductStockStatusOutOfStock:
+		return 0, true
+	}
+	if mode == constants.ProductStockDisplayRange {
+		if product.StockRangeMin == nil {
+			return 0, false
+		}
+		return int64(*product.StockRangeMin), true
+	}
+	quantity := domaincatalog.StockQuantity(product.FulfillmentType, product.AutoStockAvailable, product.ManualStockAvailable)
+	return quantity, quantity > 0
 }
