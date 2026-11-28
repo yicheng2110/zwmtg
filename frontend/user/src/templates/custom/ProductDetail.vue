@@ -269,33 +269,6 @@
               </div>
             </section>
           </div>
-
-          <!-- 商品信息 -->
-          <section class="order-4 theme-float rounded-[22px] bg-card p-5 md:p-6 lg:col-span-4 lg:col-start-9 lg:row-start-3">
-            <h2 class="border-b border-border pb-3 text-sm font-bold">{{ t('productDetail.infoTitle') }}</h2>
-            <dl class="mt-1 text-[13px]">
-              <div v-if="categoryName" class="flex items-start justify-between gap-4 border-b border-dashed border-border py-2.5">
-                <dt class="shrink-0 text-muted-foreground">{{ t('productDetail.infoCategory') }}</dt>
-                <dd class="min-w-0 break-words text-right font-medium">{{ categoryName }}</dd>
-              </div>
-              <div class="flex items-start justify-between gap-4 border-b border-dashed border-border py-2.5">
-                <dt class="shrink-0 text-muted-foreground">{{ t('productDetail.infoStock') }}</dt>
-                <dd class="min-w-0 break-words text-right font-medium">{{ getStockStatusLabel(product) }}</dd>
-              </div>
-              <div v-if="product.min_purchase_quantity > 0" class="flex items-start justify-between gap-4 border-b border-dashed border-border py-2.5">
-                <dt class="shrink-0 text-muted-foreground">{{ t('productDetail.infoMinPurchase') }}</dt>
-                <dd class="min-w-0 break-words text-right font-medium tabular-nums">{{ product.min_purchase_quantity }}</dd>
-              </div>
-              <div class="flex items-start justify-between gap-4 border-b border-dashed border-border py-2.5">
-                <dt class="shrink-0 text-muted-foreground">{{ t('productDetail.fulfillmentLabel') }}</dt>
-                <dd class="min-w-0 break-words text-right font-medium">{{ getFulfillmentTypeLabel(product.fulfillment_type) }}</dd>
-              </div>
-              <div class="flex items-start justify-between gap-4 py-2.5">
-                <dt class="shrink-0 text-muted-foreground">{{ t('productDetail.infoProductNo') }}</dt>
-                <dd class="min-w-0 break-words text-right font-medium tabular-nums">{{ product.id }}</dd>
-              </div>
-            </dl>
-          </section>
         </div>
 
         <div class="mt-8">
