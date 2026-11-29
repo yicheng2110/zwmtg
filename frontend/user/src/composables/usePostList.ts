@@ -1,4 +1,4 @@
-import { ref, onMounted, onUnmounted, watch } from 'vue'
+import { ref, onMounted, onUnmounted, watch, toValue, type MaybeRefOrGetter } from 'vue'
 import { useRouter } from 'vue-router'
 import { useAppStore } from '../stores/app'
 import { postAPI } from '../api'
@@ -11,7 +11,7 @@ import { usePageSeo } from './usePageSeo'
  * Blog 启用搜索；Notice 无搜索框（searchKeyword 恒为空，watch 永不触发，行为一致）。
  */
 export function usePostList(
-  type: 'blog' | 'notice',
+  type: MaybeRefOrGetter<'blog' | 'notice' | ''>,
   seo: { title: () => string; canonicalPath: string },
 ) {
   const router = useRouter()
@@ -50,9 +50,12 @@ export function usePostList(
     loading.value = true
     try {
       const params: Record<string, any> = {
-        type,
         page: currentPage.value,
         page_size: pageSize.value,
+      }
+      const currentType = toValue(type)
+      if (currentType) {
+        params.type = currentType
       }
       const keyword = searchKeyword.value.trim()
       if (keyword) {
@@ -73,6 +76,11 @@ export function usePostList(
 
   const debouncedLoadPosts = debounceAsync(loadPosts, 300)
 
+  const reload = () => {
+    debouncedLoadPosts.cancel()
+    return loadPosts()
+  }
+
   const goToPost = (slug: string) => {
     router.push(`/blog/${slug}`)
   }
@@ -85,6 +93,12 @@ export function usePostList(
   }
 
   watch(searchKeyword, () => {
+    currentPage.value = 1
+    debouncedLoadPosts()
+  })
+
+  // 类型筛选（博客/公告/全部）变化时回到第一页重新加载
+  watch(() => toValue(type), () => {
     currentPage.value = 1
     debouncedLoadPosts()
   })
@@ -108,5 +122,6 @@ export function usePostList(
     formatDate,
     goToPost,
     changePage,
+    reload,
   }
 }

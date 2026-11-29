@@ -1,126 +1,130 @@
 <template>
   <div class="min-h-screen bg-background pb-16 pt-24 text-foreground">
     <div class="container mx-auto px-4">
-      <div class="mb-6 flex flex-wrap items-end justify-between gap-x-8 gap-y-4">
-        <div>
-          <h1 class="text-[28px] font-bold tracking-tight">{{ t('nav.blog') }}</h1>
-          <p class="mt-1 text-sm text-muted-foreground">{{ t('blog.subtitle') }}</p>
-        </div>
-        <label class="flex h-11 w-full items-center gap-2 rounded-full bg-card px-4 theme-float focus-within:outline-2 focus-within:outline-primary sm:w-80">
-          <Search class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-          <input
-            v-model="searchKeyword"
-            type="text"
-            :placeholder="t('blog.searchPlaceholder')"
-            :aria-label="t('blog.searchPlaceholder')"
-            class="min-w-0 flex-1 border-none bg-transparent text-sm text-foreground outline-none placeholder:text-muted-foreground"
-          />
-          <button
-            v-if="searchKeyword"
-            type="button"
-            class="-mr-2 flex h-8 w-8 shrink-0 items-center justify-center rounded-full text-muted-foreground transition-colors hover:bg-secondary hover:text-foreground"
-            :aria-label="t('blog.searchClear')"
-            @click="searchKeyword = ''"
-          >
-            <X class="h-4 w-4" />
-          </button>
-        </label>
-      </div>
-
-      <div v-if="loading" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[22px]"></div>
-      </div>
-
-      <div v-else-if="posts.length > 0">
-        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
-          <!-- 第一篇横向铺开当头条，其余等宽 -->
-          <article
-            v-for="(post, index) in posts"
-            :key="post.id"
-            class="post-card theme-float group flex cursor-pointer flex-col rounded-[22px] bg-card p-2"
-            :class="index === 0 && 'md:col-span-2 md:flex-row'"
-            @click="goToPost(post.slug)"
-          >
-            <!-- 没封面时用标题首字占位，色相按文章 id 取，和商品卡同一套做法 -->
-            <div
-              class="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl"
-              :class="[
-                index === 0 ? 'h-36 md:h-auto md:min-h-48 md:w-1/2' : 'h-28',
-                post.thumbnail ? 'bg-secondary' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]',
-              ]"
-              :style="{ '--h': placeholderHue(post.id) }"
+      <div class="grid items-start gap-5 lg:grid-cols-[minmax(0,1fr)_280px]">
+        <!-- 主列：搜索 + 文章列表 -->
+        <div class="min-w-0">
+          <form class="theme-float flex gap-2 rounded-[16px] bg-card p-3" @submit.prevent="reload">
+            <input
+              v-model="searchKeyword"
+              type="text"
+              :placeholder="t('blog.searchPlaceholder')"
+              :aria-label="t('blog.searchPlaceholder')"
+              class="h-11 min-w-0 flex-1 rounded-md border border-border bg-background px-4 text-sm text-foreground outline-none transition-colors placeholder:text-muted-foreground focus:border-primary"
+            />
+            <button
+              type="submit"
+              class="h-11 shrink-0 rounded-md bg-primary px-6 text-sm font-semibold text-primary-foreground transition-opacity hover:opacity-90"
             >
-              <img
-                v-if="post.thumbnail"
-                :src="getImageUrl(post.thumbnail)"
-                alt=""
-                loading="lazy"
-                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
-              />
-              <span v-else class="select-none text-6xl font-black text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_60%_76%)]" aria-hidden="true">
-                {{ Array.from(getLocalizedText(post.title).trim())[0] }}
-              </span>
-            </div>
+              {{ t('blog.searchAction') }}
+            </button>
+          </form>
 
-            <div class="flex flex-1 flex-col p-4" :class="index === 0 && 'md:p-6'">
-              <time class="text-xs tabular-nums text-muted-foreground">{{ formatDate(post.published_at) }}</time>
-              <h2
-                class="mt-2 line-clamp-2 font-bold leading-snug tracking-tight"
-                :class="index === 0 ? 'text-xl md:text-[26px]' : 'text-[17px]'"
-              >
-                <router-link :to="`/blog/${post.slug}`" class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click.stop>
-                  {{ getLocalizedText(post.title) }}
-                </router-link>
-              </h2>
-              <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
-              <div class="mt-auto pt-4">
-                <span class="theme-pill-link group-hover:bg-foreground group-hover:text-background">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span>
+          <div v-if="loading" class="theme-float mt-5 rounded-[16px] bg-card px-5 md:px-7" aria-hidden="true">
+            <div v-for="i in 4" :key="i" class="border-b border-border py-6 last:border-0">
+              <div class="h-6 w-2/3 rounded theme-skeleton"></div>
+              <div class="mt-3 h-4 w-44 rounded theme-skeleton"></div>
+              <div class="mt-4 space-y-2">
+                <div class="h-3.5 w-full rounded theme-skeleton"></div>
+                <div class="h-3.5 w-5/6 rounded theme-skeleton"></div>
               </div>
             </div>
-          </article>
+          </div>
+
+          <div v-else-if="posts.length > 0" class="theme-float mt-5 rounded-[16px] bg-card px-5 md:px-7">
+            <article v-for="post in posts" :key="post.id" class="border-b border-border py-6 last:border-b-0">
+              <router-link
+                :to="`/blog/${post.slug}`"
+                class="group block focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-primary"
+              >
+                <h2 class="text-xl font-bold leading-snug tracking-tight transition-colors group-hover:text-primary md:text-[22px]">
+                  {{ getLocalizedText(post.title) }}
+                </h2>
+                <div class="mt-2.5 flex flex-wrap items-center gap-x-2.5 gap-y-1 text-xs text-muted-foreground">
+                  <Badge variant="info">{{ postTypeLabel(post) }}</Badge>
+                  <span>{{ t('blog.publishedAt') }}: {{ formatDateTime(post.published_at) }}</span>
+                </div>
+                <p v-if="getLocalizedText(post.summary)" class="mt-3 line-clamp-3 text-[15px] leading-relaxed text-muted-foreground">
+                  {{ getLocalizedText(post.summary) }}
+                </p>
+              </router-link>
+            </article>
+          </div>
+
+          <EmptyState v-else size="lg" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
+            <template #icon>
+              <BookOpen class="h-16 w-16 text-muted-foreground opacity-70" :stroke-width="1.5" />
+            </template>
+          </EmptyState>
+
+          <PaginationNav
+            v-if="!loading && posts.length > 0"
+            :current-page="currentPage"
+            :total-pages="totalPages"
+            :loading="loading"
+            @change-page="changePage"
+          />
         </div>
 
-        <PaginationNav
-          :current-page="currentPage"
-          :total-pages="totalPages"
-          @change-page="changePage"
-        />
+        <!-- 侧栏：文章分类（按文章类型筛选） -->
+        <aside class="lg:sticky lg:top-24">
+          <div class="theme-float rounded-[16px] bg-card p-5">
+            <h2 class="text-lg font-bold tracking-tight">{{ t('blog.categories') }}</h2>
+            <nav class="mt-3 space-y-1" :aria-label="t('blog.categories')">
+              <button
+                v-for="option in typeOptions"
+                :key="option.value"
+                type="button"
+                class="block w-full rounded-md px-3 py-2 text-left text-[15px] transition-colors"
+                :class="selectedType === option.value
+                  ? 'bg-primary/10 font-medium text-primary'
+                  : 'text-muted-foreground hover:bg-secondary hover:text-foreground'"
+                :aria-pressed="selectedType === option.value"
+                @click="selectedType = option.value"
+              >
+                {{ option.label }}
+              </button>
+            </nav>
+          </div>
+        </aside>
       </div>
-
-      <EmptyState v-else size="lg" :title="searchKeyword.trim() ? t('blog.noResults') : t('blog.empty')">
-        <template #icon>
-          <BookOpen class="h-16 w-16 text-muted-foreground opacity-70" :stroke-width="1.5" />
-        </template>
-      </EmptyState>
     </div>
   </div>
 </template>
 
 <script setup lang="ts">
+import { computed, ref } from 'vue'
 import { useI18n } from 'vue-i18n'
-import { BookOpen, ChevronRight, Search, X } from 'lucide-vue-next'
-import { getImageUrl, placeholderHue } from '../../utils/image'
+import { BookOpen } from 'lucide-vue-next'
+import { Badge } from '@/components/ui/badge'
 import EmptyState from '../../components/EmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
 
 const { t } = useI18n()
 
+type PostTypeFilter = '' | 'blog' | 'notice'
+const selectedType = ref<PostTypeFilter>('')
+
 const {
   loading, posts, currentPage, totalPages, searchKeyword,
-  getLocalizedText, formatDate, goToPost, changePage,
-} = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
-</script>
+  getLocalizedText, changePage, reload,
+} = usePostList(selectedType, { title: () => t('nav.blog'), canonicalPath: '/blog' })
 
-<style scoped>
-.post-card {
-  transition: transform 200ms var(--ui-ease-out), box-shadow 200ms var(--ui-ease-out);
+const typeOptions = computed<{ value: PostTypeFilter; label: string }[]>(() => [
+  { value: '', label: t('blog.allCategories') },
+  { value: 'blog', label: t('nav.blog') },
+  { value: 'notice', label: t('nav.notice') },
+])
+
+const postTypeLabel = (post: { type?: string }) => (post.type === 'notice' ? t('nav.notice') : t('nav.blog'))
+
+// 截图样式：YYYY-MM-DD HH:mm:ss，本地时区
+const formatDateTime = (value?: string) => {
+  if (!value) return ''
+  const date = new Date(value)
+  if (Number.isNaN(date.getTime())) return ''
+  const pad = (n: number) => String(n).padStart(2, '0')
+  return `${date.getFullYear()}-${pad(date.getMonth() + 1)}-${pad(date.getDate())} ${pad(date.getHours())}:${pad(date.getMinutes())}:${pad(date.getSeconds())}`
 }
-.post-card:hover {
-  transform: translateY(-2px);
-}
-@media (prefers-reduced-motion: reduce) {
-  .post-card { transition: none; }
-  .post-card:hover { transform: none; }
-}
-</style>
+</script>
