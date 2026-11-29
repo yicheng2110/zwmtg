@@ -27,22 +27,58 @@
         </label>
       </div>
 
-      <div v-if="loading" class="space-y-2" aria-hidden="true">
-        <div v-for="i in 6" :key="i" class="h-14 rounded-2xl theme-skeleton"></div>
+      <div v-if="loading" class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+        <div v-for="i in 6" :key="i" class="theme-skeleton h-[280px] rounded-[22px]"></div>
       </div>
 
       <div v-else-if="posts.length > 0">
-        <ul class="divide-y divide-border overflow-hidden rounded-[22px] border border-border bg-card">
-          <li v-for="post in posts" :key="post.id">
-            <router-link
-              :to="`/blog/${post.slug}`"
-              class="flex items-center gap-3 px-5 py-4 text-[15px] font-semibold leading-snug text-foreground transition-colors hover:bg-secondary focus-visible:outline-2 focus-visible:outline-offset-[-4px] focus-visible:outline-primary"
+        <div class="grid grid-cols-1 gap-5 md:grid-cols-2 lg:grid-cols-3">
+          <!-- 第一篇横向铺开当头条，其余等宽 -->
+          <article
+            v-for="(post, index) in posts"
+            :key="post.id"
+            class="post-card theme-float group flex cursor-pointer flex-col rounded-[22px] bg-card p-2"
+            :class="index === 0 && 'md:col-span-2 md:flex-row'"
+            @click="goToPost(post.slug)"
+          >
+            <!-- 没封面时用标题首字占位，色相按文章 id 取，和商品卡同一套做法 -->
+            <div
+              class="flex shrink-0 items-center justify-center overflow-hidden rounded-2xl"
+              :class="[
+                index === 0 ? 'h-36 md:h-auto md:min-h-48 md:w-1/2' : 'h-28',
+                post.thumbnail ? 'bg-secondary' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]',
+              ]"
+              :style="{ '--h': placeholderHue(post.id) }"
             >
-              <span class="min-w-0 flex-1 line-clamp-2">{{ getLocalizedText(post.title) }}</span>
-              <ChevronRight class="h-4 w-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-            </router-link>
-          </li>
-        </ul>
+              <img
+                v-if="post.thumbnail"
+                :src="getImageUrl(post.thumbnail)"
+                alt=""
+                loading="lazy"
+                class="h-full w-full object-cover transition-transform duration-500 group-hover:scale-[1.04]"
+              />
+              <span v-else class="select-none text-6xl font-black text-[hsl(var(--h)_55%_38%)] dark:text-[hsl(var(--h)_60%_76%)]" aria-hidden="true">
+                {{ Array.from(getLocalizedText(post.title).trim())[0] }}
+              </span>
+            </div>
+
+            <div class="flex flex-1 flex-col p-4" :class="index === 0 && 'md:p-6'">
+              <time class="text-xs tabular-nums text-muted-foreground">{{ formatDate(post.published_at) }}</time>
+              <h2
+                class="mt-2 line-clamp-2 font-bold leading-snug tracking-tight"
+                :class="index === 0 ? 'text-xl md:text-[26px]' : 'text-[17px]'"
+              >
+                <router-link :to="`/blog/${post.slug}`" class="focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary" @click.stop>
+                  {{ getLocalizedText(post.title) }}
+                </router-link>
+              </h2>
+              <p class="mt-2 line-clamp-3 text-sm leading-relaxed text-muted-foreground">{{ getLocalizedText(post.summary) }}</p>
+              <div class="mt-auto pt-4">
+                <span class="theme-pill-link group-hover:bg-foreground group-hover:text-background">{{ t('blog.readMore') }}<ChevronRight class="h-3.5 w-3.5" aria-hidden="true" /></span>
+              </div>
+            </div>
+          </article>
+        </div>
 
         <PaginationNav
           :current-page="currentPage"
@@ -63,6 +99,7 @@
 <script setup lang="ts">
 import { useI18n } from 'vue-i18n'
 import { BookOpen, ChevronRight, Search, X } from 'lucide-vue-next'
+import { getImageUrl, placeholderHue } from '../../utils/image'
 import EmptyState from '../../components/EmptyState.vue'
 import PaginationNav from '../../components/PaginationNav.vue'
 import { usePostList } from '../../composables/usePostList'
@@ -71,6 +108,19 @@ const { t } = useI18n()
 
 const {
   loading, posts, currentPage, totalPages, searchKeyword,
-  getLocalizedText, changePage,
+  getLocalizedText, formatDate, goToPost, changePage,
 } = usePostList('blog', { title: () => t('nav.blog'), canonicalPath: '/blog' })
 </script>
+
+<style scoped>
+.post-card {
+  transition: transform 200ms var(--ui-ease-out), box-shadow 200ms var(--ui-ease-out);
+}
+.post-card:hover {
+  transform: translateY(-2px);
+}
+@media (prefers-reduced-motion: reduce) {
+  .post-card { transition: none; }
+  .post-card:hover { transform: none; }
+}
+</style>
