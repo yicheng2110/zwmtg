@@ -282,7 +282,11 @@
     "searchPlaceholder": "搜尋文章標題...",
     "searchClear": "清除",
     "noResults": "沒有找到符合的文章",
-    "relatedProducts": "相關商品"
+    "relatedProducts": "相關商品",
+    "categories": "文章分類",
+    "allCategories": "全部分類",
+    "publishedAt": "發佈時間",
+    "searchAction": "搜尋"
   },
   "blogDetail": {
     "backToBlog": "返回部落格列表",

@@ -282,7 +282,11 @@
     "searchPlaceholder": "Search article title...",
     "searchClear": "Clear",
     "noResults": "No articles match your search",
-    "relatedProducts": "Related Products"
+    "relatedProducts": "Related Products",
+    "categories": "Categories",
+    "allCategories": "All categories",
+    "publishedAt": "Published",
+    "searchAction": "Search"
   },
   "blogDetail": {
     "backToBlog": "Back to Blog",
