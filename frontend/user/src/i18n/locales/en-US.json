@@ -48,7 +48,7 @@
   "nav": {
     "home": "Home",
     "products": "Products",
-    "blog": "Blog",
+    "blog": "Articles",
     "notice": "Notice",
     "about": "About"
   },
@@ -289,7 +289,7 @@
     "searchAction": "Search"
   },
   "blogDetail": {
-    "backToBlog": "Back to Blog",
+    "backToBlog": "Back to Articles",
     "backToNotice": "Back to Notice",
     "notFound": "Article not found"
   },
@@ -783,7 +783,7 @@
           "navigationDescription": "Footer and navigation"
         },
         "nav": {
-          "blog": "Blog",
+          "blog": "Articles",
           "notice": "Notice",
           "about": "About"
         },
