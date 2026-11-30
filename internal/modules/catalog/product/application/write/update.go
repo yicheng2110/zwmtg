@@ -16,6 +16,14 @@ import (
 
 // Update 更新商品
 func (s *WriteService) Update(id string, input CreateProductInput) (*productdomain.Product, error) {
+	var titleColor string
+	if input.TitleColor != nil {
+		var valid bool
+		titleColor, valid = productdomain.NormalizeTitleColor(*input.TitleColor)
+		if !valid {
+			return nil, productcontract.ErrProductTitleColorInvalid
+		}
+	}
 	priceAmount := input.PriceAmount.Round(2)
 	if len(input.SKUs) == 0 && priceAmount.LessThanOrEqual(decimal.Zero) {
 		return nil, productcontract.ErrProductPriceInvalid
@@ -43,6 +51,9 @@ func (s *WriteService) Update(id string, input CreateProductInput) (*productdoma
 	product.Slug = input.Slug
 	product.SeoMetaJSON = jsonmap.JSON(input.SeoMetaJSON)
 	product.TitleJSON = jsonmap.JSON(input.TitleJSON)
+	if input.TitleColor != nil {
+		product.TitleColor = titleColor
+	}
 	product.DescriptionJSON = jsonmap.JSON(input.DescriptionJSON)
 	product.ContentJSON = jsonmap.JSON(input.ContentJSON)
 	product.InstructionsJSON = jsonmap.JSON(input.InstructionsJSON)

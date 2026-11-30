@@ -3,7 +3,7 @@
   <article
     v-if="row"
     class="prow group relative cursor-pointer items-center gap-x-4 rounded-2xl bg-secondary/60 p-2 md:pr-3 focus-visible:outline-2 focus-visible:outline-primary max-md:flex max-md:gap-3 md:px-3"
-    :class="[rowColsClass, soldOut && 'opacity-55']"
+    :class="[rowColsClass, soldOut && soldOutStyle === 'muted' && 'opacity-55']"
     :style="{ '--h': hue }"
     role="link"
     tabindex="0"
@@ -13,7 +13,7 @@
     <div class="flex min-w-0 items-center gap-3 max-md:flex-1">
       <div
         class="relative grid h-14 w-14 shrink-0 place-items-center overflow-hidden rounded-xl md:h-16 md:w-16"
-        :class="[hasImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]', soldOut && 'grayscale']"
+        :class="[hasImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]', soldOut && soldOutStyle === 'muted' && 'grayscale']"
       >
         <template v-if="hasImage">
           <img :src="displayImageSrc" alt="" aria-hidden="true" loading="lazy" decoding="async" class="absolute inset-0 h-full w-full scale-150 object-cover opacity-60 blur-lg saturate-150" />
@@ -23,7 +23,7 @@
       </div>
       <div class="min-w-0">
         <h3 class="flex items-center gap-2 text-sm font-semibold leading-snug md:text-[15px]">
-          <span class="line-clamp-2 md:line-clamp-1">{{ title }}</span>
+          <span class="line-clamp-2 md:line-clamp-1" :style="titleColorStyle">{{ title }}</span>
           <span v-if="flag" class="pcard-flag shrink-0 max-md:hidden" :class="flag.class">{{ flag.label }}</span>
         </h3>
         <!-- 小屏没有独立的列，交付方式和库存并到标题下面 -->
@@ -34,7 +34,7 @@
             <Clock v-else class="h-3 w-3 shrink-0 text-amber-600 dark:text-amber-300" aria-hidden="true" />
             {{ getFulfillmentTypeLabel(product.fulfillment_type) }}
           </span>
-          <span class="shrink-0 md:hidden" :class="stock.text">{{ getStockStatusLabel(product) }}</span>
+          <span v-if="!soldOut || soldOutStyle === 'muted'" class="shrink-0 md:hidden" :class="stock.text">{{ getStockStatusLabel(product) }}</span>
           <span v-for="(tag, tagIndex) in (product.tags ?? []).slice(0, maxTags)" :key="tagIndex" class="truncate rounded bg-card px-1.5 leading-5 max-md:hidden">
             {{ tag }}
           </span>
@@ -64,20 +64,23 @@
     </div>
 
     <span class="flex min-w-0 items-center gap-1.5 text-[13px] max-md:hidden" :class="stock.text">
-      <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
-      <span class="truncate">{{ getStockStatusLabel(product) }}</span>
+      <template v-if="!soldOut || soldOutStyle === 'muted'">
+        <span class="h-1.5 w-1.5 shrink-0 rounded-full" :class="stock.dot" aria-hidden="true"></span>
+        <span class="truncate">{{ getStockStatusLabel(product) }}</span>
+      </template>
     </span>
 
     <button
       type="button"
-      class="prow-buy inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground text-[13px] font-semibold text-background disabled:pointer-events-none disabled:bg-secondary disabled:text-muted-foreground max-md:w-9"
-      :aria-label="t('products.quickBuyAria')"
+      class="prow-buy inline-flex h-9 shrink-0 items-center justify-center gap-1.5 rounded-full bg-foreground text-[13px] font-semibold text-background disabled:pointer-events-none disabled:bg-secondary disabled:text-muted-foreground"
+      :class="soldOut && soldOutStyle === 'button-only' ? 'max-md:w-auto max-md:px-3' : 'max-md:w-9'"
+      :aria-label="soldOut && soldOutStyle === 'button-only' ? t('quickBuy.soldOut') : t('products.quickBuyAria')"
       :disabled="soldOut"
       @click.stop="$emit('quickBuy', product)"
       @keydown.enter.stop
     >
       <ShoppingCart v-if="!soldOut" class="h-4 w-4 md:h-3.5 md:w-3.5" />
-      <span class="max-md:hidden">{{ soldOut ? t('quickBuy.soldOut') : t('products.quickBuy') }}</span>
+      <span :class="soldOut && soldOutStyle === 'button-only' ? '' : 'max-md:hidden'">{{ soldOut ? t('quickBuy.soldOut') : t('products.quickBuy') }}</span>
     </button>
   </article>
 
@@ -85,7 +88,7 @@
   <article
     v-else
     class="pcard theme-float group relative flex h-full cursor-pointer flex-col rounded-[22px] bg-card p-1.5 text-card-foreground focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-primary"
-    :class="[lead && 'col-span-2 max-md:flex-row md:row-span-2 md:p-2', soldOut && 'opacity-60']"
+    :class="[lead && 'col-span-2 max-md:flex-row md:row-span-2 md:p-2', soldOut && soldOutStyle === 'muted' && 'opacity-60']"
     :style="{ '--h': hue }"
     role="link"
     tabindex="0"
@@ -97,7 +100,7 @@
       :class="[
         lead ? 'max-md:aspect-square max-md:w-[42%] md:min-h-32 md:flex-1' : 'aspect-[16/10]',
         hasImage ? 'bg-muted' : 'bg-[hsl(var(--h)_62%_94%)] dark:bg-[hsl(var(--h)_32%_17%)]',
-        soldOut && 'grayscale',
+        soldOut && soldOutStyle === 'muted' && 'grayscale',
       ]"
     >
       <template v-if="hasImage">
@@ -122,7 +125,7 @@
     </div>
 
     <div class="flex min-w-0 flex-1 flex-col px-2.5 pb-2 pt-3" :class="lead && 'md:flex-none md:px-3.5 md:pb-3 md:pt-4'">
-      <h3 class="line-clamp-2 text-sm font-semibold leading-snug" :class="lead && 'max-md:text-base md:line-clamp-1 md:text-xl md:tracking-tight'">
+      <h3 class="line-clamp-2 text-sm font-semibold leading-snug" :class="lead && 'max-md:text-base md:line-clamp-1 md:text-xl md:tracking-tight'" :style="titleColorStyle">
         {{ title }}
       </h3>
       <p v-if="lead && description" class="mt-1 hidden truncate text-[13px] text-muted-foreground md:block">
@@ -162,18 +165,20 @@
           @click.stop="$emit('quickBuy', product)"
           @keydown.enter.stop
         >
-          {{ t('quickBuy.buyNow') }}
+          {{ soldOut && soldOutStyle === 'button-only' ? t('quickBuy.soldOut') : t('quickBuy.buyNow') }}
         </button>
         <button
           v-else
           type="button"
-          class="pcard-cart grid h-[34px] w-[34px] shrink-0 place-items-center rounded-full bg-secondary text-foreground transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none"
-          :aria-label="t('products.quickBuyAria')"
+          class="pcard-cart grid h-[34px] shrink-0 place-items-center rounded-full bg-secondary text-foreground transition-colors hover:bg-foreground hover:text-background disabled:pointer-events-none"
+          :class="soldOut && soldOutStyle === 'button-only' ? 'w-auto gap-1.5 px-3 text-xs font-semibold' : 'w-[34px]'"
+          :aria-label="soldOut && soldOutStyle === 'button-only' ? t('quickBuy.soldOut') : t('products.quickBuyAria')"
           :disabled="soldOut"
           @click.stop="$emit('quickBuy', product)"
           @keydown.enter.stop
         >
-          <ShoppingCart class="h-4 w-4" />
+          <ShoppingCart v-if="!soldOut || soldOutStyle === 'muted'" class="h-4 w-4" />
+          <span v-else>{{ t('quickBuy.soldOut') }}</span>
         </button>
       </div>
     </div>
@@ -199,10 +204,16 @@ const props = withDefaults(defineProps<{
   lead?: boolean
   /** 列表模式的表格行，需放在使用 rowColsClass 表头的容器里 */
   row?: boolean
+  /** muted：默认售罄弱化样式；button-only：仅购买按钮显示售罄状态 */
+  soldOutStyle?: 'muted' | 'button-only'
+  /** 仅在 custom 主题开启商品级标题颜色 */
+  showTitleColor?: boolean
 }>(), {
   maxTags: 2,
   lead: false,
   row: false,
+  soldOutStyle: 'muted',
+  showTitleColor: false,
 })
 
 defineEmits<{
@@ -216,6 +227,11 @@ const { getFulfillmentTypeLabel, getStockStatusLabel, isSoldOut, hasPromotionPri
 const exclusivePrice = computed(() => getCardExclusivePrice(props.product))
 
 const title = computed(() => getLocalizedText(props.product.title))
+const titleColorStyle = computed(() => {
+  if (!props.showTitleColor) return undefined
+  const color = String(props.product?.title_color || '').trim()
+  return /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color) ? { color } : undefined
+})
 const soldOut = computed(() => isSoldOut(props.product))
 const description = computed(() => getLocalizedText(props.product.description))
 
@@ -228,7 +244,7 @@ const price = computed(() => {
     const amount = getPromotionPriceAmount(p)
     return { amount, discounted: true, class: 'theme-price-promotion', aria: t('products.promotionPriceAria', { price: formatPrice(amount, siteCurrency.value) }) }
   }
-  return { amount: p.price_amount, discounted: false, class: soldOut.value ? 'text-muted-foreground' : '', aria: t('products.priceAria', { price: formatPrice(p.price_amount, siteCurrency.value) }) }
+  return { amount: p.price_amount, discounted: false, class: soldOut.value && props.soldOutStyle === 'muted' ? 'text-muted-foreground' : '', aria: t('products.priceAria', { price: formatPrice(p.price_amount, siteCurrency.value) }) }
 })
 
 // 封面左上角只放一个最重要的优惠标记
@@ -241,7 +257,7 @@ const deal = computed(() => {
   return null
 })
 
-const flag = computed(() => soldOut.value
+const flag = computed(() => soldOut.value && props.soldOutStyle === 'muted'
   ? { label: t('products.stockStatus.outOfStock'), class: 'bg-foreground text-background' }
   : deal.value)
 

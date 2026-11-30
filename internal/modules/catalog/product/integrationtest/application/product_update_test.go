@@ -86,6 +86,80 @@ func TestProductServiceUpdateKeepsMappedProductFulfillmentUpstream(t *testing.T)
 	}
 }
 
+func TestProductServiceUpdateTitleColorCanBeSetPreservedAndCleared(t *testing.T) {
+	svc, db := newProductServiceForTest(t)
+	category := categorydomain.Category{
+		Slug:     "title-color-category",
+		NameJSON: jsonmap.JSON{"zh-CN": "title-color-category"},
+	}
+	if err := db.Create(&category).Error; err != nil {
+		t.Fatalf("create category failed: %v", err)
+	}
+
+	product := productdomain.Product{
+		CategoryID:       category.ID,
+		Slug:             "title-color-product",
+		TitleJSON:        jsonmap.JSON{"zh-CN": "title-color-product"},
+		TitleColor:       "#112233",
+		PriceAmount:      money.FromDecimal(decimal.NewFromInt(10)),
+		PurchaseType:     constants.ProductPurchaseMember,
+		FulfillmentType:  constants.FulfillmentTypeManual,
+		ManualStockTotal: 1,
+		IsActive:         true,
+	}
+	if err := db.Create(&product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+
+	stock := 1
+	input := productwrite.CreateProductInput{
+		CategoryID:       category.ID,
+		Slug:             product.Slug,
+		TitleJSON:        map[string]interface{}{"zh-CN": "title-color-product"},
+		PriceAmount:      decimal.NewFromInt(10),
+		PurchaseType:     constants.ProductPurchaseMember,
+		FulfillmentType:  constants.FulfillmentTypeManual,
+		ManualStockTotal: &stock,
+	}
+
+	updated, err := svc.Write.Update(strconv.FormatUint(uint64(product.ID), 10), input)
+	if err != nil {
+		t.Fatalf("update without title color failed: %v", err)
+	}
+	if updated.TitleColor != "#112233" {
+		t.Fatalf("omitted title color should be preserved, got %q", updated.TitleColor)
+	}
+
+	color := "#aBc"
+	input.TitleColor = &color
+	updated, err = svc.Write.Update(strconv.FormatUint(uint64(product.ID), 10), input)
+	if err != nil {
+		t.Fatalf("set title color failed: %v", err)
+	}
+	if updated.TitleColor != "#ABC" {
+		t.Fatalf("title color should be normalized, got %q", updated.TitleColor)
+	}
+
+	clearColor := ""
+	input.TitleColor = &clearColor
+	updated, err = svc.Write.Update(strconv.FormatUint(uint64(product.ID), 10), input)
+	if err != nil {
+		t.Fatalf("clear title color failed: %v", err)
+	}
+	if updated.TitleColor != "" {
+		t.Fatalf("empty title color should restore theme default, got %q", updated.TitleColor)
+	}
+}
+
+func TestProductServiceUpdateRejectsInvalidTitleColor(t *testing.T) {
+	svc, _ := newProductServiceForTest(t)
+	invalidColor := "red"
+	_, err := svc.Write.Update("1", productwrite.CreateProductInput{TitleColor: &invalidColor})
+	if !errors.Is(err, productcontract.ErrProductTitleColorInvalid) {
+		t.Fatalf("expected invalid title color error, got %v", err)
+	}
+}
+
 func TestProductServiceUpdateFiltersUnavailablePaymentChannels(t *testing.T) {
 	svc, db := newProductServiceForTest(t)
 

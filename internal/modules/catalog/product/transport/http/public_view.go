@@ -81,6 +81,7 @@ func (v *publicProductView) toProductResp() productpresenter.Product {
 		Slug:                 v.Product.Slug,
 		SeoMeta:              v.Product.SeoMetaJSON,
 		Title:                v.Product.TitleJSON,
+		TitleColor:           v.Product.TitleColor,
 		Description:          v.Product.DescriptionJSON,
 		Content:              v.Product.ContentJSON,
 		PriceAmount:          v.Product.PriceAmount,

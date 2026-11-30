@@ -52,6 +52,36 @@ func TestProductServiceCreateRejectsParentCategoryWithChildren(t *testing.T) {
 	}
 }
 
+func TestProductServiceCreateNormalizesTitleColor(t *testing.T) {
+	svc, db := newProductServiceForTest(t)
+	category := categorydomain.Category{
+		Slug:     "title-color-create-category",
+		NameJSON: jsonmap.JSON{"zh-CN": "title-color-create-category"},
+	}
+	if err := db.Create(&category).Error; err != nil {
+		t.Fatalf("create category failed: %v", err)
+	}
+
+	titleColor := "#a1b2c3"
+	stock := 1
+	created, err := svc.Write.Create(productwrite.CreateProductInput{
+		CategoryID:       category.ID,
+		Slug:             "title-color-create-product",
+		TitleJSON:        map[string]interface{}{"zh-CN": "title-color-create-product"},
+		TitleColor:       &titleColor,
+		PriceAmount:      decimal.NewFromInt(10),
+		PurchaseType:     constants.ProductPurchaseMember,
+		FulfillmentType:  constants.FulfillmentTypeManual,
+		ManualStockTotal: &stock,
+	})
+	if err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+	if created.TitleColor != "#A1B2C3" {
+		t.Fatalf("expected normalized title color #A1B2C3, got %q", created.TitleColor)
+	}
+}
+
 func TestProductServiceCreateFiltersUnavailablePaymentChannels(t *testing.T) {
 	svc, db := newProductServiceForTest(t)
 

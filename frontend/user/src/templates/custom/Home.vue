@@ -96,6 +96,9 @@
       class="pb-14"
       :class="showHeroSection ? 'pt-5 lg:pt-6' : 'pt-24'"
       :layout="isListMode ? 'list' : 'grid'"
+      purchase-action="detail"
+      sold-out-style="button-only"
+      show-title-color
       @category-name="seoCategoryName = $event"
     />
 

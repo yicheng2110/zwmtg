@@ -61,6 +61,7 @@ func TestPublicProductResponseStatusModeMasksExactStock(t *testing.T) {
 		ID:               1,
 		FulfillmentType:  constants.FulfillmentTypeManual,
 		StockDisplayMode: constants.ProductStockDisplayStatus,
+		TitleColor:       "#123ABC",
 		SKUs: []productdomain.ProductSKU{
 			{
 				ID:               11,
@@ -78,6 +79,9 @@ func TestPublicProductResponseStatusModeMasksExactStock(t *testing.T) {
 
 	if resp.StockDisplayMode != constants.ProductStockDisplayStatus {
 		t.Fatalf("expected stock_display_mode=status, got %q", resp.StockDisplayMode)
+	}
+	if resp.TitleColor != "#123ABC" {
+		t.Fatalf("expected title_color=#123ABC, got %q", resp.TitleColor)
 	}
 	if !resp.StockQuantityHidden {
 		t.Fatalf("expected product stock quantity to be hidden")
