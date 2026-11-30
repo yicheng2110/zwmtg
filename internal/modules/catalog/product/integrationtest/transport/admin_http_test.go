@@ -361,6 +361,21 @@ func TestBatchUpdateProductContent(t *testing.T) {
 	if w.Code != http.StatusOK {
 		t.Fatalf("expected status 200, got %d body=%s", w.Code, w.Body.String())
 	}
+	var responseBody struct {
+		Data struct {
+			Total        int `json:"total"`
+			SuccessCount int `json:"success_count"`
+			FailedItems  []struct {
+				ID uint `json:"id"`
+			} `json:"failed_items"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &responseBody); err != nil {
+		t.Fatalf("decode response failed: %v body=%s", err, w.Body.String())
+	}
+	if responseBody.Data.Total != 1 || responseBody.Data.SuccessCount != 1 || len(responseBody.Data.FailedItems) != 0 {
+		t.Fatalf("unexpected batch result: %+v", responseBody.Data)
+	}
 	var reloaded productdomain.Product
 	if err := db.First(&reloaded, product.ID).Error; err != nil {
 		t.Fatalf("reload product failed: %v", err)

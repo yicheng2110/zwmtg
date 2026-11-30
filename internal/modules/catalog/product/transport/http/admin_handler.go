@@ -17,6 +17,7 @@ import (
 	"github.com/dujiao-next/internal/modules/catalog/product/manualform"
 	"github.com/dujiao-next/internal/platform/http/ginutil"
 	"github.com/dujiao-next/internal/platform/http/response"
+	"github.com/dujiao-next/internal/shared/jsonmap"
 	"github.com/dujiao-next/internal/shared/money"
 
 	"github.com/gin-gonic/gin"
@@ -830,7 +831,7 @@ func (h *AdminProductHandler) BatchUpdateProductContent(c *gin.Context) {
 		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
 		return
 	}
-	h.batchQuickUpdate(c, req.IDs, map[string]interface{}{"content": req.Content})
+	h.batchQuickUpdate(c, req.IDs, map[string]interface{}{"content_json": jsonmap.JSON(req.Content)})
 }
 
 // BatchDeleteProducts 批量删除商品
