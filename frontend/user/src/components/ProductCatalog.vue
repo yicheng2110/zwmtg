@@ -143,8 +143,10 @@
                   :key="product.id"
                   :product="product"
                   row
+                  :sold-out-style="soldOutStyle"
+                  :show-title-color="showTitleColor"
                   @click="goToProduct"
-                  @quick-buy="openQuickBuy"
+                  @quick-buy="handlePurchase"
                 />
               </div>
             </section>
@@ -172,8 +174,10 @@
                 :key="product.id"
                 :product="product"
                 :lead="!sort && index === 0 && group.products.length >= LEAD_MIN_GROUP_SIZE"
+                :sold-out-style="soldOutStyle"
+                :show-title-color="showTitleColor"
                 @click="goToProduct"
-                @quick-buy="openQuickBuy"
+                @quick-buy="handlePurchase"
               />
             </div>
           </section>
@@ -205,7 +209,7 @@
     </div>
 
     <ProductQuickBuy
-      v-if="quickBuyProduct"
+      v-if="purchaseAction === 'quick-buy' && quickBuyProduct"
       :product="quickBuyProduct"
       :visible="quickBuyVisible"
       @update:visible="quickBuyVisible = $event"
@@ -233,9 +237,18 @@ const props = withDefaults(defineProps<{
   homeRouteName?: string
   /** grid：卡片网格；list：紧凑的横条，一屏能看更多商品 */
   layout?: 'grid' | 'list'
+  /** 商品卡片购买按钮的行为 */
+  purchaseAction?: 'quick-buy' | 'detail'
+  /** 售罄商品的呈现方式 */
+  soldOutStyle?: 'muted' | 'button-only'
+  /** 是否显示商品级标题颜色；其他主题默认保持原样 */
+  showTitleColor?: boolean
 }>(), {
   homeRouteName: 'home',
   layout: 'grid',
+  purchaseAction: 'quick-buy',
+  soldOutStyle: 'muted',
+  showTitleColor: false,
 })
 
 const emit = defineEmits<{
@@ -330,6 +343,14 @@ const openQuickBuy = (product: any) => {
 
 const goToProduct = (slug: string) => {
   router.push(`/products/${slug}`)
+}
+
+const handlePurchase = (product: any) => {
+  if (props.purchaseAction === 'detail') {
+    goToProduct(product.slug)
+    return
+  }
+  openQuickBuy(product)
 }
 
 onMounted(initialize)

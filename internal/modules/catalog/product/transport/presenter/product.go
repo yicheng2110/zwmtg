@@ -19,6 +19,7 @@ type Product struct {
 	Slug                 string            `json:"slug"`
 	SeoMeta              jsonmap.JSON      `json:"seo_meta"`
 	Title                jsonmap.JSON      `json:"title"`
+	TitleColor           string            `json:"title_color,omitempty"`
 	Description          jsonmap.JSON      `json:"description"`
 	Content              jsonmap.JSON      `json:"content"`
 	PriceAmount          money.Amount      `json:"price_amount"`

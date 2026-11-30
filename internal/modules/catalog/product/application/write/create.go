@@ -16,6 +16,14 @@ import (
 
 // Create 创建商品
 func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product, error) {
+	titleColor := ""
+	if input.TitleColor != nil {
+		var valid bool
+		titleColor, valid = productdomain.NormalizeTitleColor(*input.TitleColor)
+		if !valid {
+			return nil, productcontract.ErrProductTitleColorInvalid
+		}
+	}
 	if err := productdomain.ValidateCategoryAssignment(s.categories, input.CategoryID, 0, productcontract.ErrProductCategoryInvalid); err != nil {
 		return nil, err
 	}
@@ -105,6 +113,7 @@ func (s *WriteService) Create(input CreateProductInput) (*productdomain.Product,
 		Slug:                 input.Slug,
 		SeoMetaJSON:          jsonmap.JSON(input.SeoMetaJSON),
 		TitleJSON:            jsonmap.JSON(input.TitleJSON),
+		TitleColor:           titleColor,
 		DescriptionJSON:      jsonmap.JSON(input.DescriptionJSON),
 		ContentJSON:          jsonmap.JSON(input.ContentJSON),
 		InstructionsJSON:     jsonmap.JSON(input.InstructionsJSON),

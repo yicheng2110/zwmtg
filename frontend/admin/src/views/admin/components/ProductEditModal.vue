@@ -178,6 +178,7 @@ const createSKUFormItem = (raw?: Partial<AdminProductSKU>): SKUFormItem => ({
 const form = reactive({
   id: 0,
   title: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' } as LocalizedText,
+  title_color: '',
   slug: '',
   seo_meta: { keywords: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' }, description: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' } } as { keywords: LocalizedText; description: LocalizedText; [key: string]: LocalizedText },
   description: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' } as LocalizedText,
@@ -237,6 +238,19 @@ const togglePaymentChannel = (channelId: number) => {
 
 const getCurrentLangName = () => {
   return languages.value.find((item) => item.code === currentLang.value)?.name || t('admin.common.lang.zhCN')
+}
+
+const isValidTitleColor = (value: string) => /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(String(value || '').trim())
+const normalizedPickerColor = (value: string) => {
+  const color = String(value || '').trim()
+  if (!isValidTitleColor(color)) return '#000000'
+  if (color.length === 4) {
+    return `#${Array.from(color.slice(1), (char) => char + char).join('')}`.toUpperCase()
+  }
+  return color.toUpperCase()
+}
+const handleTitleColorPickerInput = (event: Event) => {
+  form.title_color = (event.target as HTMLInputElement).value.toUpperCase()
 }
 
 const emptyI18nString = () => ({ 'zh-CN': '', 'zh-TW': '', 'en-US': '' })
@@ -540,6 +554,7 @@ const resetForm = () => {
   Object.assign(form, {
     id: 0,
     title: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' },
+    title_color: '',
     slug: '',
     seo_meta: { keywords: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' }, description: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' } },
     description: { 'zh-CN': '', 'zh-TW': '', 'en-US': '' },
@@ -590,6 +605,7 @@ const populateForm = (product: AdminProduct) => {
   Object.assign(form, {
     id: product.id,
     title: product.title || { 'zh-CN': '', 'zh-TW': '', 'en-US': '' },
+    title_color: product.title_color || '',
     slug: product.slug,
     seo_meta: normalizeSeoMeta(product.seo_meta),
     description: product.description || { 'zh-CN': '', 'zh-TW': '', 'en-US': '' },
@@ -651,6 +667,9 @@ const handleSubmit = async () => {
     if (minPurchaseQuantityValue > 0 && maxPurchaseQuantityValue > 0 && minPurchaseQuantityValue > maxPurchaseQuantityValue) {
       throw new Error(t('admin.products.form.purchaseLimitInvalid'))
     }
+    if (form.title_color && !isValidTitleColor(form.title_color)) {
+      throw new Error(t('admin.products.form.titleColorInvalid'))
+    }
     const effectiveManualStockTotal = normalizedSKUs.length
       ? (() => {
           const activeRows = normalizedSKUs.filter((item) => item.is_active)
@@ -669,6 +688,7 @@ const handleSubmit = async () => {
       category_id: Math.floor(normalizedCategoryID),
       seo_meta: form.seo_meta,
       title: form.title,
+      title_color: form.title_color.trim().toUpperCase(),
       description: form.description,
       content: form.content,
       instructions: form.instructions,
@@ -799,6 +819,40 @@ watch(
           <div class="col-span-1 md:col-span-2">
             <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.title', { lang: getCurrentLangName() }) }}</label>
             <Input v-model="form.title[currentLang]" required :placeholder="t('admin.products.form.titlePlaceholder')" />
+          </div>
+
+          <div class="col-span-1 md:col-span-2">
+            <label class="block text-xs font-medium text-muted-foreground mb-1.5">{{ t('admin.products.form.titleColor') }}</label>
+            <div class="flex flex-wrap items-center gap-3">
+              <input
+                type="color"
+                class="h-9 w-12 cursor-pointer rounded-md border border-border bg-background p-1"
+                :value="normalizedPickerColor(form.title_color)"
+                :aria-label="t('admin.products.form.titleColor')"
+                @input="handleTitleColorPickerInput"
+              />
+              <Input
+                v-model="form.title_color"
+                class="w-36 font-mono uppercase"
+                maxlength="7"
+                :placeholder="t('admin.products.form.titleColorPlaceholder')"
+                :aria-label="t('admin.products.form.titleColor')"
+              />
+              <button
+                type="button"
+                class="text-sm text-muted-foreground underline-offset-4 hover:text-foreground hover:underline"
+                @click="form.title_color = ''"
+              >
+                {{ t('admin.products.form.titleColorDefault') }}
+              </button>
+              <span
+                class="truncate text-sm font-semibold"
+                :style="isValidTitleColor(form.title_color) ? { color: form.title_color } : undefined"
+              >
+                {{ form.title[currentLang] || t('admin.products.form.titlePlaceholder') }}
+              </span>
+            </div>
+            <p class="mt-1 text-xs text-muted-foreground">{{ t('admin.products.form.titleColorTip') }}</p>
           </div>
 
           <div class="col-span-1">

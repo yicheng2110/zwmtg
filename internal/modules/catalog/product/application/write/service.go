@@ -90,6 +90,7 @@ type CreateProductInput struct {
 	Slug                 string
 	SeoMetaJSON          map[string]interface{}
 	TitleJSON            map[string]interface{}
+	TitleColor           *string
 	DescriptionJSON      map[string]interface{}
 	ContentJSON          map[string]interface{}
 	InstructionsJSON     map[string]interface{}

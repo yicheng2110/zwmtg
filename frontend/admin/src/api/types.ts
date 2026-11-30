@@ -59,6 +59,7 @@ export interface AdminProduct {
   slug: string
   seo_meta: Record<string, LocalizedText>
   title: LocalizedText
+  title_color?: string
   description: LocalizedText
   content: LocalizedText
   price_amount: number

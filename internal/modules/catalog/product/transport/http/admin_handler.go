@@ -220,6 +220,7 @@ type CreateProductRequest struct {
 	Slug                string                   `json:"slug" binding:"required"`
 	SeoMetaJSON         map[string]interface{}   `json:"seo_meta"`
 	TitleJSON           map[string]interface{}   `json:"title" binding:"required"`
+	TitleColor          *string                  `json:"title_color"`
 	DescriptionJSON     map[string]interface{}   `json:"description"`
 	ContentJSON         map[string]interface{}   `json:"content"`
 	InstructionsJSON    map[string]interface{}   `json:"instructions"`
@@ -337,6 +338,7 @@ func toCreateProductInput(req *CreateProductRequest) (productwrite.CreateProduct
 		Slug:                    req.Slug,
 		SeoMetaJSON:             req.SeoMetaJSON,
 		TitleJSON:               req.TitleJSON,
+		TitleColor:              req.TitleColor,
 		DescriptionJSON:         req.DescriptionJSON,
 		ContentJSON:             req.ContentJSON,
 		InstructionsJSON:        req.InstructionsJSON,
@@ -383,6 +385,10 @@ func (h *AdminProductHandler) CreateProduct(c *gin.Context) {
 		}
 		if errors.Is(err, productcontract.ErrProductPriceInvalid) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.product_price_invalid", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrProductTitleColorInvalid) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.product_title_color_invalid", nil)
 			return
 		}
 		if errors.Is(err, productcontract.ErrProductPurchaseInvalid) {
@@ -464,6 +470,10 @@ func (h *AdminProductHandler) UpdateProduct(c *gin.Context) {
 		}
 		if errors.Is(err, productcontract.ErrProductPriceInvalid) {
 			ginutil.RespondError(c, response.CodeBadRequest, "error.product_price_invalid", nil)
+			return
+		}
+		if errors.Is(err, productcontract.ErrProductTitleColorInvalid) {
+			ginutil.RespondError(c, response.CodeBadRequest, "error.product_title_color_invalid", nil)
 			return
 		}
 		if errors.Is(err, productcontract.ErrProductPurchaseInvalid) {

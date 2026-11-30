@@ -60,7 +60,7 @@
               <div class="min-w-0 flex-1">
                 <div v-if="categoryName" class="line-clamp-1 text-xs text-muted-foreground">{{ categoryName }}</div>
 
-                <h1 class="mt-1 text-balance text-xl font-bold leading-snug tracking-tight md:text-[26px]">
+                <h1 class="mt-1 text-balance text-xl font-bold leading-snug tracking-tight md:text-[26px]" :style="titleColorStyle">
                   {{ getLocalizedText(product.title) }}
                 </h1>
 
@@ -388,6 +388,10 @@ const {
 const failedThumb = ref('')
 const showThumb = computed(() => !!currentImage.value && currentImage.value !== failedThumb.value)
 const titleInitial = computed(() => Array.from(String(getLocalizedText(product.value?.title) || '').trim())[0] || '')
+const titleColorStyle = computed(() => {
+  const color = String(product.value?.title_color || '').trim()
+  return /^#(?:[\da-f]{3}|[\da-f]{6})$/i.test(color) ? { color } : undefined
+})
 
 // 主操作用墨色，与首页一致；蓝色只留给链接
 const inkButton = 'h-12 rounded-full bg-foreground font-semibold text-background hover:bg-foreground/85'

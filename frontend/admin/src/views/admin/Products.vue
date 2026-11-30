@@ -687,7 +687,7 @@ watch(
                   <span v-else>{{ t('admin.common.noImage') }}</span>
                 </div>
                 <div class="min-w-0 flex-1">
-                  <div class="font-medium text-foreground break-words">{{ getLocalizedText(product.title) }}</div>
+                  <div class="font-medium text-foreground break-words" :style="product.title_color ? { color: product.title_color } : undefined">{{ getLocalizedText(product.title) }}</div>
                   <div class="text-xs text-muted-foreground font-mono break-all">{{ product.slug }}</div>
                   <div class="mt-2 flex flex-wrap gap-2">
                     <span class="rounded-full border px-2 py-0.5 text-[11px]" :class="purchaseTypeBadgeClass(product)">
