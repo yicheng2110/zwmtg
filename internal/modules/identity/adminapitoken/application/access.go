@@ -38,6 +38,7 @@ var businessRoutes = map[string]struct{}{
 	"POST /api/v1/admin/products/batch-stock-display":   {},
 	"POST /api/v1/admin/products/batch-purchase-type":   {},
 	"POST /api/v1/admin/products/batch-content":         {},
+	"POST /api/v1/admin/products/batch-description":     {},
 	"POST /api/v1/admin/products/batch-delete":          {},
 	"GET /api/v1/admin/categories":                      {},
 	"POST /api/v1/admin/categories":                     {},

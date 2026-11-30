@@ -20,6 +20,7 @@ import type { ListFetchOptions } from '@/composables/useListRefresh'
 import { confirmAction } from '@/utils/confirm'
 import ProductEditModal from './components/ProductEditModal.vue'
 import BatchProductContentModal from './components/BatchProductContentModal.vue'
+import BatchProductDescriptionModal from './components/BatchProductDescriptionModal.vue'
 import { buildAdminCategoryPath, createAdminCategoryMap, createAdminCategoryChildCountMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 import { formatWholesaleTierScopeLabel, wholesaleTierScopeValue } from '@/utils/wholesalePricing'
 
@@ -35,6 +36,7 @@ const router = useRouter()
 
 const showModal = ref(false)
 const showBatchContentModal = ref(false)
+const showBatchDescriptionModal = ref(false)
 const editingProductId = ref<number | null>(null)
 const editingSortId = ref<number | null>(null)
 const editingSortValue = ref('')
@@ -420,6 +422,14 @@ const handleBatchContentSave = async (content: Record<string, string>) => {
   }
 }
 
+const handleBatchDescriptionSave = async (description: Record<string, string>) => {
+  const ids = Array.from(selectedIds.value)
+  if (!ids.length) return
+  if (await runBatch(ids, (selected) => adminAPI.batchUpdateProductDescription(selected, description), 'admin.products.batch.descriptionResult')) {
+    showBatchDescriptionModal.value = false
+  }
+}
+
 const handleDelete = async (product: AdminProduct) => {
   const confirmed = await confirmAction({ description: t('admin.products.confirmDelete', { name: getLocalizedText(product.title) }), confirmText: t('admin.common.delete'), variant: 'destructive' })
   if (!confirmed) return
@@ -623,6 +633,7 @@ watch(
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(true)">{{ t('admin.products.batch.activate') }}</Button>
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(false)">{{ t('admin.products.batch.deactivate') }}</Button>
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="showBatchContentModal = true">{{ t('admin.products.batch.editContent') }}</Button>
+        <Button size="sm" variant="outline" :disabled="batchOperating" @click="showBatchDescriptionModal = true">{{ t('admin.products.batch.editDescription') }}</Button>
         <div class="flex items-center gap-1">
           <Select v-model="batchCategoryId">
             <SelectTrigger class="h-8 w-[160px] text-xs"><SelectValue :placeholder="t('admin.products.batch.categoryPlaceholder')" /></SelectTrigger>
@@ -850,6 +861,11 @@ watch(
       v-model="showBatchContentModal"
       :submitting="batchOperating"
       @save="handleBatchContentSave"
+    />
+    <BatchProductDescriptionModal
+      v-model="showBatchDescriptionModal"
+      :submitting="batchOperating"
+      @save="handleBatchDescriptionSave"
     />
   </div>
 </template>

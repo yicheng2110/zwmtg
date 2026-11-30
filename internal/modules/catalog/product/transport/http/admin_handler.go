@@ -734,6 +734,11 @@ type BatchProductContentRequest struct {
 	Content map[string]interface{} `json:"content"`
 }
 
+type BatchProductDescriptionRequest struct {
+	IDs         []uint                 `json:"ids" binding:"required,min=1"`
+	Description map[string]interface{} `json:"description"`
+}
+
 type batchProductFailureItem struct {
 	ID        uint   `json:"id"`
 	ErrorCode string `json:"error_code"`
@@ -832,6 +837,20 @@ func (h *AdminProductHandler) BatchUpdateProductContent(c *gin.Context) {
 		return
 	}
 	h.batchQuickUpdate(c, req.IDs, map[string]interface{}{"content_json": jsonmap.JSON(req.Content)})
+}
+
+// BatchUpdateProductDescription 批量修改商品简介。
+func (h *AdminProductHandler) BatchUpdateProductDescription(c *gin.Context) {
+	var req BatchProductDescriptionRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ginutil.RespondBindError(c, err)
+		return
+	}
+	if req.Description == nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	h.batchQuickUpdate(c, req.IDs, map[string]interface{}{"description_json": jsonmap.JSON(req.Description)})
 }
 
 // BatchDeleteProducts 批量删除商品
