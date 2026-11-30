@@ -335,6 +335,59 @@ func TestBatchUpdateProductPurchaseType(t *testing.T) {
 	}
 }
 
+func TestBatchUpdateProductContent(t *testing.T) {
+	h, db := setupAdminProductHandlerTest(t)
+
+	product := productdomain.Product{
+		Slug:            "batch-content-product",
+		TitleJSON:       jsonmap.JSON{"zh-CN": "Original title"},
+		ContentJSON:     jsonmap.JSON{"zh-CN": "Original content"},
+		PriceAmount:     money.FromDecimal(decimal.NewFromInt(10)),
+		FulfillmentType: constants.FulfillmentTypeUpstream,
+		IsMapped:        true,
+	}
+	if err := db.Create(&product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+
+	body := fmt.Sprintf(`{"ids":[%d],"content":{"zh-CN":"Updated detail","zh-TW":"繁體詳情","en-US":"English details"}}`, product.ID)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/products/batch-content", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = req
+	h.BatchUpdateProductContent(c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d body=%s", w.Code, w.Body.String())
+	}
+	var responseBody struct {
+		Data struct {
+			Total        int `json:"total"`
+			SuccessCount int `json:"success_count"`
+			FailedItems  []struct {
+				ID uint `json:"id"`
+			} `json:"failed_items"`
+		} `json:"data"`
+	}
+	if err := json.Unmarshal(w.Body.Bytes(), &responseBody); err != nil {
+		t.Fatalf("decode response failed: %v body=%s", err, w.Body.String())
+	}
+	if responseBody.Data.Total != 1 || responseBody.Data.SuccessCount != 1 || len(responseBody.Data.FailedItems) != 0 {
+		t.Fatalf("unexpected batch result: %+v", responseBody.Data)
+	}
+	var reloaded productdomain.Product
+	if err := db.First(&reloaded, product.ID).Error; err != nil {
+		t.Fatalf("reload product failed: %v", err)
+	}
+	if reloaded.ContentJSON["zh-CN"] != "Updated detail" || reloaded.ContentJSON["zh-TW"] != "繁體詳情" || reloaded.ContentJSON["en-US"] != "English details" {
+		t.Fatalf("unexpected content: %#v", reloaded.ContentJSON)
+	}
+	if reloaded.TitleJSON["zh-CN"] != "Original title" {
+		t.Fatalf("batch content update changed title: %#v", reloaded.TitleJSON)
+	}
+}
+
 func TestUpdateProductWholesalePricesHandlerUpdatesTiers(t *testing.T) {
 	h, db := setupAdminProductHandlerTest(t)
 
