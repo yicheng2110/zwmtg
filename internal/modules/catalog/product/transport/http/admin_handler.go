@@ -728,6 +728,11 @@ type BatchProductPurchaseTypeRequest struct {
 	PurchaseType string `json:"purchase_type" binding:"required"`
 }
 
+type BatchProductContentRequest struct {
+	IDs     []uint                 `json:"ids" binding:"required,min=1"`
+	Content map[string]interface{} `json:"content"`
+}
+
 type batchProductFailureItem struct {
 	ID        uint   `json:"id"`
 	ErrorCode string `json:"error_code"`
@@ -812,6 +817,20 @@ func (h *AdminProductHandler) BatchUpdateProductPurchaseType(c *gin.Context) {
 		return
 	}
 	h.batchQuickUpdate(c, req.IDs, map[string]interface{}{"purchase_type": purchaseType})
+}
+
+// BatchUpdateProductContent 批量修改商品详情内容。
+func (h *AdminProductHandler) BatchUpdateProductContent(c *gin.Context) {
+	var req BatchProductContentRequest
+	if err := c.ShouldBindJSON(&req); err != nil {
+		ginutil.RespondBindError(c, err)
+		return
+	}
+	if req.Content == nil {
+		ginutil.RespondError(c, response.CodeBadRequest, "error.bad_request", nil)
+		return
+	}
+	h.batchQuickUpdate(c, req.IDs, map[string]interface{}{"content": req.Content})
 }
 
 // BatchDeleteProducts 批量删除商品

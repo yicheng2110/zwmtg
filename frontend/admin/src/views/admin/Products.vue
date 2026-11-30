@@ -19,6 +19,7 @@ import ListPagination from '@/components/ListPagination.vue'
 import type { ListFetchOptions } from '@/composables/useListRefresh'
 import { confirmAction } from '@/utils/confirm'
 import ProductEditModal from './components/ProductEditModal.vue'
+import BatchProductContentModal from './components/BatchProductContentModal.vue'
 import { buildAdminCategoryPath, createAdminCategoryMap, createAdminCategoryChildCountMap, flattenAdminCategories, isAdminProductCategorySelectable } from '@/utils/category'
 import { formatWholesaleTierScopeLabel, wholesaleTierScopeValue } from '@/utils/wholesalePricing'
 
@@ -33,6 +34,7 @@ const route = useRoute()
 const router = useRouter()
 
 const showModal = ref(false)
+const showBatchContentModal = ref(false)
 const editingProductId = ref<number | null>(null)
 const editingSortId = ref<number | null>(null)
 const editingSortValue = ref('')
@@ -71,7 +73,7 @@ const toggleSelect = (id: number) => {
   selectedIds.value = next
 }
 
-const runBatch = async (ids: number[], call: (ids: number[]) => Promise<any>, resultKey: string) => {
+const runBatch = async (ids: number[], call: (ids: number[]) => Promise<any>, resultKey: string): Promise<boolean> => {
   batchOperating.value = true
   try {
     const res = await call(ids)
@@ -79,7 +81,11 @@ const runBatch = async (ids: number[], call: (ids: number[]) => Promise<any>, re
     notifySuccess(t(resultKey, { success: data?.success_count || 0, total: ids.length }))
     selectedIds.value = new Set()
     fetchProducts()
-  } catch (err: any) { notifyError(err?.response?.data?.message || err?.message) } finally { batchOperating.value = false }
+    return true
+  } catch (err: any) {
+    notifyError(err?.response?.data?.message || err?.message)
+    return false
+  } finally { batchOperating.value = false }
 }
 
 const handleBatchStatus = async (isActive: boolean) => {
@@ -406,6 +412,14 @@ const handleModalSuccess = () => {
   fetchProducts()
 }
 
+const handleBatchContentSave = async (content: Record<string, string>) => {
+  const ids = Array.from(selectedIds.value)
+  if (!ids.length) return
+  if (await runBatch(ids, (selected) => adminAPI.batchUpdateProductContent(selected, content), 'admin.products.batch.contentResult')) {
+    showBatchContentModal.value = false
+  }
+}
+
 const handleDelete = async (product: AdminProduct) => {
   const confirmed = await confirmAction({ description: t('admin.products.confirmDelete', { name: getLocalizedText(product.title) }), confirmText: t('admin.common.delete'), variant: 'destructive' })
   if (!confirmed) return
@@ -608,6 +622,7 @@ watch(
       <div class="flex flex-wrap items-center gap-2">
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(true)">{{ t('admin.products.batch.activate') }}</Button>
         <Button size="sm" variant="outline" :disabled="batchOperating" @click="handleBatchStatus(false)">{{ t('admin.products.batch.deactivate') }}</Button>
+        <Button size="sm" variant="outline" :disabled="batchOperating" @click="showBatchContentModal = true">{{ t('admin.products.batch.editContent') }}</Button>
         <div class="flex items-center gap-1">
           <Select v-model="batchCategoryId">
             <SelectTrigger class="h-8 w-[160px] text-xs"><SelectValue :placeholder="t('admin.products.batch.categoryPlaceholder')" /></SelectTrigger>
@@ -830,6 +845,11 @@ watch(
       :site-currency="siteCurrency"
       :supported-locales="['zh-CN', 'zh-TW', 'en-US']"
       @success="handleModalSuccess"
+    />
+    <BatchProductContentModal
+      v-model="showBatchContentModal"
+      :submitting="batchOperating"
+      @save="handleBatchContentSave"
     />
   </div>
 </template>

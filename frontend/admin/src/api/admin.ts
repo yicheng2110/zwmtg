@@ -20,6 +20,7 @@ import type {
   AdminResellerReasonPayload,
   AdminResellerSiteConfigPayload,
   AdminResellerSystemDomainPayload,
+  LocalizedText,
 } from './types'
 
 export interface CaptchaPayload {
@@ -401,6 +402,8 @@ export const adminAPI = {
     api.post('/admin/products/batch-stock-display', { ids, stock_display_mode: stockDisplayMode }),
   batchUpdateProductPurchaseType: (ids: number[], purchaseType: string) =>
     api.post('/admin/products/batch-purchase-type', { ids, purchase_type: purchaseType }),
+  batchUpdateProductContent: (ids: number[], content: LocalizedText) =>
+    api.post('/admin/products/batch-content', { ids, content }),
   batchDeleteProducts: (ids: number[]) => api.post('/admin/products/batch-delete', { ids }),
   getCategories: (params?: Record<string, unknown>) => api.get('/admin/categories', { params }),
   createCategory: (data: Partial<AdminCategory>) => api.post('/admin/categories', data),
