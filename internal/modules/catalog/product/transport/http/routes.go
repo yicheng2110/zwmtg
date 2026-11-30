@@ -28,5 +28,6 @@ func RegisterAdminRoutes(admin gin.IRoutes, handler *AdminProductHandler) {
 	admin.POST("/products/batch-stock-display", handler.BatchUpdateProductStockDisplay)
 	admin.POST("/products/batch-purchase-type", handler.BatchUpdateProductPurchaseType)
 	admin.POST("/products/batch-content", handler.BatchUpdateProductContent)
+	admin.POST("/products/batch-description", handler.BatchUpdateProductDescription)
 	admin.POST("/products/batch-delete", handler.BatchDeleteProducts)
 }

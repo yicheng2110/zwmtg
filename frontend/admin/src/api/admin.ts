@@ -404,6 +404,8 @@ export const adminAPI = {
     api.post('/admin/products/batch-purchase-type', { ids, purchase_type: purchaseType }),
   batchUpdateProductContent: (ids: number[], content: LocalizedText) =>
     api.post('/admin/products/batch-content', { ids, content }),
+  batchUpdateProductDescription: (ids: number[], description: LocalizedText) =>
+    api.post('/admin/products/batch-description', { ids, description }),
   batchDeleteProducts: (ids: number[]) => api.post('/admin/products/batch-delete', { ids }),
   getCategories: (params?: Record<string, unknown>) => api.get('/admin/categories', { params }),
   createCategory: (data: Partial<AdminCategory>) => api.post('/admin/categories', data),
