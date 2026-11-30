@@ -335,6 +335,44 @@ func TestBatchUpdateProductPurchaseType(t *testing.T) {
 	}
 }
 
+func TestBatchUpdateProductContent(t *testing.T) {
+	h, db := setupAdminProductHandlerTest(t)
+
+	product := productdomain.Product{
+		Slug:            "batch-content-product",
+		TitleJSON:       jsonmap.JSON{"zh-CN": "Original title"},
+		ContentJSON:     jsonmap.JSON{"zh-CN": "Original content"},
+		PriceAmount:     money.FromDecimal(decimal.NewFromInt(10)),
+		FulfillmentType: constants.FulfillmentTypeUpstream,
+		IsMapped:        true,
+	}
+	if err := db.Create(&product).Error; err != nil {
+		t.Fatalf("create product failed: %v", err)
+	}
+
+	body := fmt.Sprintf(`{"ids":[%d],"content":{"zh-CN":"Updated detail","zh-TW":"繁體詳情","en-US":"English details"}}`, product.ID)
+	req := httptest.NewRequest(http.MethodPost, "/api/v1/admin/products/batch-content", strings.NewReader(body))
+	req.Header.Set("Content-Type", "application/json")
+	w := httptest.NewRecorder()
+	c, _ := gin.CreateTestContext(w)
+	c.Request = req
+	h.BatchUpdateProductContent(c)
+
+	if w.Code != http.StatusOK {
+		t.Fatalf("expected status 200, got %d body=%s", w.Code, w.Body.String())
+	}
+	var reloaded productdomain.Product
+	if err := db.First(&reloaded, product.ID).Error; err != nil {
+		t.Fatalf("reload product failed: %v", err)
+	}
+	if reloaded.ContentJSON["zh-CN"] != "Updated detail" || reloaded.ContentJSON["zh-TW"] != "繁體詳情" || reloaded.ContentJSON["en-US"] != "English details" {
+		t.Fatalf("unexpected content: %#v", reloaded.ContentJSON)
+	}
+	if reloaded.TitleJSON["zh-CN"] != "Original title" {
+		t.Fatalf("batch content update changed title: %#v", reloaded.TitleJSON)
+	}
+}
+
 func TestUpdateProductWholesalePricesHandlerUpdatesTiers(t *testing.T) {
 	h, db := setupAdminProductHandlerTest(t)
 
